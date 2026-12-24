@@ -22,8 +22,8 @@ account.
 | **Character** | The character with its muscle groups, its look, the six stages and the achievements |
 
 - **Workout log:** weight and reps for every set, filled in from the last time, with a rest timer. A workout that is not
-  finished stays saved when the app closes. Earlier days can be logged too, and a finished workout can be changed. An empty workout can start from
-  the template Workout A.
+  finished stays saved when the app closes. Earlier days can be logged too, and a finished workout can be changed. An
+  empty workout can start from the template Workout A.
 - **Exercise library:** 30 exercises with search and a filter for six muscle groups. Every exercise has its own chart,
   best set and all sessions.
 - **Level test and plan:** four answers give a fitness level and a weekly plan. Every day of the plan can be changed.
