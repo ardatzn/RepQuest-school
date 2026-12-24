@@ -13,6 +13,7 @@ from team.arda.plan_generator import (
     TRAINING_BY_LEVEL,
     assess_fitness_level,
     generate_plan,
+    save_day,
     saved_level,
     saved_plan,
     strength_points,
@@ -201,6 +202,33 @@ class SavedPlanTest(PlanTestCase):
         """Mehmet Arif's flow no longer needs its stand-ins for the level test and the plan."""
         states = {item["name"]: item["state"] for item in integration.feature_status()}
         self.assertEqual((states["assess_fitness_level"], states["generate_plan"]), ("ready", "ready"))
+
+
+class SaveDayTest(PlanTestCase):
+    """A person can change one training day of the plan."""
+
+    def setUp(self):
+        super().setUp()
+        integration.save_level_and_plan(DENIZ, "beginner", generate_plan(DENIZ, "beginner", 3), TODAY)
+
+    def day(self, number):
+        return [(item["exercise_id"], item["set_count"]) for item in saved_plan(DENIZ) if item["day_number"] == number]
+
+    def test_one_day_changes_and_the_others_stay(self):
+        first, third = self.day(1), self.day(3)
+        save_day(DENIZ, 2, [{"exercise_id": "squat", "set_count": 5}, {"exercise_id": "bench_press", "set_count": 1}])
+        self.assertEqual(self.day(2), [("squat", 5), ("bench_press", 1)])
+        self.assertEqual((self.day(1), self.day(3)), (first, third))
+
+    def test_an_empty_day_is_deleted_and_later_days_move_up(self):
+        first, third = self.day(1), self.day(3)
+        save_day(DENIZ, 2, [])
+        self.assertEqual((self.day(1), self.day(2), self.day(3)), (first, third, []))
+
+    def test_wrong_days_are_rejected(self):
+        for number in (0, 8, "1"):
+            with self.subTest(day=number), self.assertRaises(ValueError):
+                save_day(DENIZ, number, [])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 """Mehmet Arif Yörük's screen: Database and Integration.
 
-Opened from Training → Database & Integration.
+Opened from Settings with five taps on Version, because it is a screen for the team and not for training.
 From top to bottom: the demo flow, the database status, the readiness of every team feature and the assignment.
 Nothing touches the database until the screen is opened, so it does not slow down the start of the app.
 """

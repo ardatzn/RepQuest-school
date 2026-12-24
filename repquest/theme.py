@@ -1,59 +1,71 @@
-"""Colors, type styles and the font shared by every screen.
-
-The values follow the original RepQuest Android app (``ui/theme/Color.kt``, ``Type.kt`` and ``Shape.kt``): a dark
-palette, monospace text and sharp 0dp corners.
-"""
+"""Colors, type styles and fonts shared by every screen: a charcoal gym look with a volt-lime accent."""
 
 from __future__ import annotations
 
-import os
 from dataclasses import dataclass
+from pathlib import Path
 
 
-def _rgba(hex_color: str, alpha: float = 1.0) -> tuple[float, float, float, float]:
+def rgba(hex_color: str, alpha: float = 1.0) -> tuple[float, float, float, float]:
     value = hex_color.lstrip("#")
     red, green, blue = (int(value[i : i + 2], 16) / 255 for i in (0, 2, 4))
     return (red, green, blue, alpha)
 
 
-BACKGROUND = _rgba("#0D1117")
-SURFACE = _rgba("#161B22")
-SURFACE_VARIANT = _rgba("#21262D")  # Avatar slot, selected tab, pressed rows
-DIVIDER = _rgba("#30363D")  # Card borders and dividers
-OUTLINE = _rgba("#8B949E")  # XP bar outline
-TEXT_PRIMARY = _rgba("#F0F6FC")
-TEXT_BODY = _rgba("#C9D1D9")
-TEXT_SECONDARY = _rgba("#8B949E")
-PRIMARY = _rgba("#1F6FEB")  # Primary button fill
-PRIMARY_LIGHT = _rgba("#58A6FF")  # Primary button border, secondary actions, selected-tab indicator
-PRIMARY_PRESSED = _rgba("#1A5FCC")
-PROGRESSION = _rgba("#A371F7")  # Game level and XP only
-SUCCESS = _rgba("#3FB950")
-WARNING = _rgba("#D29922")
+CLEAR = (0, 0, 0, 0)
+BACKGROUND = rgba("#0F1014")
+SURFACE = rgba("#1A1C23")  # Cards
+SURFACE_VARIANT = rgba("#262932")  # Fields, second buttons and pressed rows
+SURFACE_PRESSED = rgba("#343845")
+DIVIDER = rgba("#2E323D")
+OUTLINE = rgba("#4A4F5E")
+TEXT_PRIMARY = rgba("#F5F6F8")
+TEXT_BODY = rgba("#D5D8DF")
+TEXT_SECONDARY = rgba("#9BA1B0")
+PRIMARY = rgba("#C8F135")
+PRIMARY_PRESSED = rgba("#A9CF1E")
+PRIMARY_SOFT = rgba("#C8F135", 0.14)
+ON_PRIMARY = rgba("#12140A")  # Text on the lime accent
+PROGRESSION = rgba("#8F7BFF")  # XP and levels only
+PROGRESSION_SOFT = rgba("#8F7BFF", 0.18)
+SUCCESS = rgba("#4ADE80")
+WARNING = rgba("#FFB020")
+DANGER = rgba("#FF6B6B")
 
-PRIMARY_HEX = "58A6FF"
-SECONDARY_HEX = "8B949E"
+RADIUS = 18  # Cards, dp
+RADIUS_SMALL = 12  # Buttons and fields, dp
+
+FONT = "Barlow"
+FONT_STRONG = "BarlowSemiBold"
+FONT_DISPLAY = "BarlowSemiCondensed"
+FONT_ICONS = "MaterialIcons"
+
+_FONT_FOLDER = Path(__file__).resolve().parent.parent / "assets" / "fonts"
+_FONT_FILES = {
+    FONT: ("Barlow-Medium.ttf", "Barlow-Bold.ttf"),
+    FONT_STRONG: ("Barlow-SemiBold.ttf", "Barlow-Bold.ttf"),
+    FONT_DISPLAY: ("BarlowSemiCondensed-Bold.ttf", "BarlowSemiCondensed-Bold.ttf"),
+    FONT_ICONS: ("MaterialIcons-Regular.ttf", "MaterialIcons-Regular.ttf"),
+}
 
 
 @dataclass(frozen=True)
 class TextStyle:
-    """A text style in sp: font size, line height and whether the text is bold."""
+    """A text style: font size and line height in sp, and the font."""
 
     size: float
     line_height: float
-    bold: bool = False
+    font: str = FONT
 
 
-# The type scale of the original app. SemiBold and Bold both render bold, as they do with the Android monospace font.
-WORDMARK = TextStyle(24, 32, bold=True)
-HEADLINE = TextStyle(24, 32, bold=True)
-TITLE = TextStyle(20, 28, bold=True)
-BODY = TextStyle(16, 24)
-BUTTON = TextStyle(16, 24, bold=True)
+HERO_NUMBER = TextStyle(44, 48, FONT_DISPLAY)
+NUMBER = TextStyle(28, 32, FONT_DISPLAY)
+HEADLINE = TextStyle(28, 34, FONT_DISPLAY)
+TITLE = TextStyle(19, 25, FONT_STRONG)
+BODY = TextStyle(16, 23)
+BUTTON = TextStyle(16, 22, FONT_STRONG)
 LABEL = TextStyle(14, 20)
-CAPTION = TextStyle(12, 16)
-
-WORDMARK_LETTER_SPACING = 4  # sp
+CAPTION = TextStyle(12, 16, FONT_STRONG)
 
 # Android 14 and newer scale large text less than small text when the phone's font size is above 100%. These are the
 # platform's conversion points (sp to dp) for each font scale; Kivy alone would scale every size linearly.
@@ -97,35 +109,10 @@ def font_px(value: float) -> float:
 
     return dp(sp_to_dp(value, Metrics.fontscale))
 
-FONT_NAME = "RepQuestMono"
 
-# The original app uses Android's monospace font, which is Droid Sans Mono. The APK uses the phone's own copy.
-# Droid Sans Mono has no bold file, so bold text is drawn with a thin outline, the way Android fakes bold.
-# On a computer the first monospace font found is used; the layout is the same, only the glyphs may differ.
-_FONT_CANDIDATES = (
-    ("/system/fonts/DroidSansMono.ttf", None),
-    ("/usr/share/fonts/truetype/droid/DroidSansMono.ttf", None),
-    ("/usr/share/fonts/truetype/noto/NotoSansMono-Regular.ttf", "/usr/share/fonts/truetype/noto/NotoSansMono-Bold.ttf"),
-    ("/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf"),
-    ("/System/Library/Fonts/Supplemental/Courier New.ttf", "/System/Library/Fonts/Supplemental/Courier New Bold.ttf"),
-    ("C:/Windows/Fonts/consola.ttf", "C:/Windows/Fonts/consolab.ttf"),
-)
-
-# True when the registered font has no bold file and bold text needs the outline.
-fake_bold = False
-
-
-def register_font() -> str | None:
-    """Registers ``FONT_NAME`` with Kivy and returns the regular font file, or None for Kivy's default font."""
-    global fake_bold
+def register_fonts() -> None:
+    """Register the bundled fonts with Kivy. Safe to call again."""
     from kivy.core.text import LabelBase
 
-    for regular, bold in _FONT_CANDIDATES:
-        if os.path.isfile(regular):
-            has_bold = bold is not None and os.path.isfile(bold)
-            LabelBase.register(FONT_NAME, regular, fn_bold=bold if has_bold else None)
-            fake_bold = not has_bold
-            return regular
-    LabelBase.register(FONT_NAME, "Roboto-Regular.ttf", fn_bold="Roboto-Bold.ttf")
-    fake_bold = False
-    return None
+    for name, (regular, bold) in _FONT_FILES.items():
+        LabelBase.register(name, str(_FONT_FOLDER / regular), fn_bold=str(_FONT_FOLDER / bold))

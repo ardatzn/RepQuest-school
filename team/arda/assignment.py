@@ -1,4 +1,4 @@
-"""Arda Tözün's assignment. Your screen shows these texts until you build the feature."""
+"""Arda Tözün's assignment. The folder README has the same texts."""
 
 from repquest.assignments import Assignment
 

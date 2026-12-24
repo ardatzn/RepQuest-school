@@ -1,186 +1,182 @@
-"""The Kivy app: four bottom tabs, menu routes to every screen, Back, the profile picker and Workout A.
+"""The screens on small phones and with large text, the shared widgets and the charts."""
 
-These tests create a Kivy window, so they need a desktop session. They are skipped on a machine without a display.
-"""
-
-import os
-import sys
-import tempfile
 import unittest
-from pathlib import Path
-from unittest import mock
+from datetime import date, timedelta
 
-HAS_DISPLAY = sys.platform in ("win32", "darwin") or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+from repquest.team_registry import ASSIGNMENTS
+from tests.app_case import AppCase, HAS_DISPLAY, settle
 
 if HAS_DISPLAY:
-    os.environ.setdefault("KIVY_NO_ARGS", "1")
-    os.environ.setdefault("KIVY_NO_CONSOLELOG", "1")
-    os.environ.setdefault("KIVY_HOME", tempfile.mkdtemp(prefix="kivy-home-"))
+    from kivy.metrics import dp
 
-    from repquest import db
-    from repquest.app import ANDROID_BACK_KEY, RepQuestSchoolApp
-    from repquest.routes import MENUS
-    from repquest.team_registry import ASSIGNMENTS, ARDA, DURU, FERHAT, JUDITH, KELVIN, MEHMET_ARIF
-    from repquest.ui.home import ProfilePicker
-    from repquest.ui.student import StudentScreen
-    from repquest.ui.widgets import NavRow
+    from repquest import routes, theme
+    from repquest.ui import charts, forms, widgets
+    from repquest.ui.avatar import CharacterView
 
-ROUTES = [
-    ("training", "Fitness Level Test", "ARDA"),
-    ("training", "Programs", "ARDA"),
-    ("training", "Exercise Library", "FERHAT"),
-    ("training", "History", "JUDITH"),
-    ("training", "Database & Integration", "MEHMET_ARIF"),
-    ("progress", "Consistency", "JUDITH"),
-    ("progress", "Friends & Weekly Leaderboard", "KELVIN"),
-    ("hero", "Avatar Studio", "DURU"),
-]
+EXERCISES = ("bench_press", "overhead_triceps_extension", "squat", "push_up", "incline_dumbbell_press")
 
 
-def texts_of(widget) -> str:
-    return " ".join(str(getattr(w, "text", "")) for w in widget.walk(restrict=True))
+class SmallPhoneTest(AppCase):
+    """Every screen at 320 dp, with the normal and with the largest font size of Android."""
+
+    def fill(self):
+        self.join("Alexandra Montgomery")
+        for days in (40, 9, 3, 1, 0):
+            day = (date(2026, 12, 24) - timedelta(days=days)).isoformat()
+            self.log_workout(*[(name, 102.5 - days, 12) for name in EXERCISES for _ in range(3)], day=day)
+        plan = self.screen(routes.PLAN)
+        self.open("training", routes.PLAN)
+        plan.create_plan()
+
+    def check_screens(self, scale):
+        self.at_scale(scale)
+        # New widgets are made with the new font size.
+        app = self.app = self.start_app()
+        self.fill()
+        workout = app.summary().history[0]["workout_id"]
+        log = self.screen(routes.LOG)
+        log.begin(self.TODAY, plan_day=1)
+        for tab, *route in (
+            ("home",), ("training",), ("progress",), ("hero",), ("home", routes.SETTINGS), ("training", routes.PLAN),
+            ("training", routes.LIBRARY), ("training", routes.EXERCISE, "bench_press"), ("training", routes.PLAN_DAY, 1),
+            ("progress", routes.HISTORY), ("progress", routes.WORKOUT, workout), ("progress", routes.LEADERBOARD),
+            ("hero", routes.AWARDS), ("home", routes.LOG),
+        ):
+            with self.subTest(scale=scale, screen=(tab, *route)):
+                screen = self.open(tab, *route)
+                app.manager.remove_widget(screen)
+                screen.size_hint = (None, None)
+                screen.size = (dp(320), dp(568))
+                settle(screen)
+                self.assert_fits(screen)
+                for item in screen.walk(restrict=True):
+                    if isinstance(item, widgets.QuestButton):
+                        self.assertLessEqual(item.width, dp(320) - dp(20))
+                app.manager.add_widget(screen)
+
+    def test_normal_text(self):
+        self.check_screens(1.0)
+
+    def test_largest_text(self):
+        self.check_screens(2.0)
 
 
-@unittest.skipUnless(HAS_DISPLAY, "needs a desktop display for the Kivy window")
-class AppNavigationTest(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls._tmp = tempfile.TemporaryDirectory()
-        cls.db_file = Path(cls._tmp.name) / "ui.db"
-        cls._env = mock.patch.dict(os.environ, {db.DB_PATH_ENV: str(cls.db_file)})
-        cls._env.start()
-        cls.app = RepQuestSchoolApp()
-        cls.app.root = cls.app.build()
-        cls.assignments = {"ARDA": ARDA, "FERHAT": FERHAT, "JUDITH": JUDITH, "DURU": DURU, "KELVIN": KELVIN,
-                           "MEHMET_ARIF": MEHMET_ARIF}
+class CleanAppTest(AppCase):
+    def test_no_screen_shows_the_assignments_or_test_profiles(self):
+        """The app is for training. Team texts are only on the database screen."""
+        self.join()
+        names = [part for item in ASSIGNMENTS for part in item.student.split()]
+        for tab, *route in (("home",), ("training",), ("progress",), ("hero",), ("home", routes.SETTINGS),
+                            ("training", routes.PLAN), ("training", routes.LIBRARY), ("progress", routes.HISTORY),
+                            ("progress", routes.LEADERBOARD), ("hero", routes.AWARDS), ("home", routes.LOG)):
+            text = self.text(self.open(tab, *route))
+            with self.subTest(screen=(tab, *route)):
+                for word in ("ASSIGN", "Assigned", "demo", "Demo", "ACCEPTANCE", "team/", *names):
+                    self.assertNotIn(word, text)
 
-    @classmethod
-    def tearDownClass(cls):
-        cls._env.stop()
-        cls._tmp.cleanup()
 
-    def setUp(self):
-        for tab in ("training", "progress", "hero"):
-            self.app.select_tab(tab)
-            self.app.select_tab(tab)
-        self.app.go_home()
-        self.app.active_user_id = "demo_deniz"
+class WidgetsTest(AppCase):
+    def test_field_text_has_its_own_color(self):
+        """The color of the surface must not become the color of the text."""
+        field = forms.FormField("Name")
+        self.assertEqual(tuple(field._text_color.rgba), tuple(theme.TEXT_SECONDARY))
+        field.text = "Alex"
+        self.assertEqual(tuple(field._text_color.rgba), tuple(theme.TEXT_PRIMARY))
 
-    def screen(self, name):
-        return self.app.manager.get_screen(name)
+    def test_a_long_word_gets_smaller_instead_of_breaking(self):
+        self.at_scale(2.0)
+        text = widgets.title("Champion", width=dp(70))
+        settle(text)
+        one_line = text.font_size * 1.6
+        self.assertLess(text.height, one_line)
+        text.width = dp(300)
+        settle(text)
+        self.assertAlmostEqual(text.font_size, theme.font_px(theme.TITLE.size), delta=0.2)
 
-    def row(self, tab, row_label):
-        return next(r for r in self.screen(tab).walk(restrict=True) if isinstance(r, NavRow) and r.text == row_label)
+    def test_stepper_stays_inside_its_limits(self):
+        seen = []
+        stepper = forms.Stepper(3, 1, 4, unit="days", on_change=seen.append)
+        for _ in range(3):
+            self.tap(stepper.plus)
+        self.assertEqual((stepper.value, stepper.answer.text), (4, "4 days"))
+        for _ in range(5):
+            self.tap(stepper.minus)
+        self.assertEqual((stepper.value, stepper.answer.text), (1, "1 day"))
+        self.assertEqual(seen, [4, 4, 4, 3, 2, 1, 1, 1])
 
-    def test_database_is_set_up_on_start(self):
-        self.assertTrue(self.db_file.is_file())
-        self.assertEqual(self.app.db_status, "Local database ready (schema version 0).")
+    def test_button_with_an_icon_keeps_both_in_the_middle(self):
+        button = widgets.QuestButton("Start", icon="play", width=dp(300))
+        settle(button)
+        middle = (button.icon.x + button.label.x + button.label.width) / 2
+        self.assertAlmostEqual(middle, button.x + button.width / 2, delta=dp(4))
 
-    def test_opens_on_home_with_four_tabs(self):
-        self.assertEqual(self.app.current_screen, "home")
-        bar = self.app.bottom_bar
-        self.assertEqual([item.text for item in bar.items.values()], ["Home", "Training", "Progress", "Hero"])
-        self.assertEqual([key for key, item in bar.items.items() if item.selected], ["home"])
+    def test_every_icon_is_in_the_icon_font(self):
+        from kivy.core.text import Label as CoreLabel
 
-    def test_tab_taps_show_each_tab_and_mark_it_selected(self):
-        for tab in ("training", "progress", "hero", "home"):
-            with self.subTest(tab=tab):
-                self.app.bottom_bar.items[tab].dispatch("on_release")
-                self.assertEqual(self.app.current_screen, tab)
-                self.assertTrue(self.app.bottom_bar.items[tab].selected)
+        def pixels(character):
+            made = CoreLabel(text=character, font_name=theme.FONT_ICONS, font_size=40)
+            made.refresh()
+            return made.texture.size, made.texture.pixels
 
-    def test_home_looks_like_repquest_without_a_team_list(self):
-        home = texts_of(self.screen("home"))
-        for expected in ("REPQUEST", "Game level 1", "XP to level 2", "SUGGESTED WORKOUT", "Workout A",
-                         "Bench Press · Dumbbell Row · Squat", "3 exercises · 9 sets", "Arda Tözün"):
-            self.assertIn(expected, home)
-        self.assertNotIn("Team features", home)
-        for item in ASSIGNMENTS:
-            self.assertNotIn(item.feature, home)
-            if item is not ARDA:  # Arda Tözün is named only in the credit for the original RepQuest.
-                self.assertNotIn(item.student, home)
+        widgets.ensure_fonts()
+        missing = pixels("\ue000\uefff"[1])
+        found = {name: pixels(chr(code)) for name, code in widgets.ICONS.items()}
+        for name, picture in found.items():
+            with self.subTest(icon=name):
+                self.assertNotEqual(picture, missing)
+        self.assertEqual(len({picture for _, picture in found.values()}), len(found))
 
-    def test_tab_menus_show_feature_labels_but_no_student_names(self):
-        for tab in ("training", "progress", "hero"):
-            text = texts_of(self.screen(tab))
-            for group in MENUS[tab]:
-                for row in group.rows:
-                    self.assertIn(row.label, text)
-            for item in ASSIGNMENTS:
-                with self.subTest(tab=tab, student=item.student):
-                    self.assertNotIn(item.student, text)
+    def test_character_has_whole_pixels(self):
+        self.join()
+        view = CharacterView(size=(dp(200), dp(200)))
+        view.show(self.app.summary())
+        width, height = view._picture.size
+        self.assertEqual((width % 64, height % 76), (0, 0))
+        self.assertEqual(view._frames[0].size, (64, 76))
 
-    def test_every_route_opens_its_screen_and_back_returns_to_the_menu(self):
-        for tab, row_label, key in ROUTES:
-            item = self.assignments[key]
-            for back in ("arrow", "key"):
-                with self.subTest(route=f"{tab} → {row_label}", back=back):
-                    self.app.select_tab(tab)
-                    self.row(tab, row_label).dispatch("on_release")
-                    self.assertEqual(self.app.current_screen, item.screen_name)
-                    self.assertTrue(self.app.bottom_bar.items[tab].selected)
-                    screen = self.screen(item.screen_name)
-                    self.assertEqual(screen.top_bar.subtitle_label.text, f"Assigned to {item.student}")
-                    if back == "arrow":
-                        screen.top_bar.back_button.dispatch("on_release")
-                    else:
-                        self.assertTrue(self.app._on_keyboard(None, ANDROID_BACK_KEY))
-                    self.assertEqual(self.app.current_screen, tab)
 
-    def test_student_screens_keep_the_assignment_details(self):
-        for item in ASSIGNMENTS:
-            screen = self.screen(item.screen_name)
-            self.assertIsInstance(screen, StudentScreen)
-            text = texts_of(screen)
-            with self.subTest(student=item.student):
-                self.assertEqual(screen.top_bar.title_label.text, item.feature)
-                for expected in (f"Assigned to {item.student}", item.summary, item.acceptance_example,
-                                 f"{item.folder}/", *item.will_build):
-                    self.assertIn(expected, text)
+class ChartsTest(AppCase):
+    def test_axis_values_are_round_and_cover_the_data(self):
+        for low, high in ((0, 4), (0, 13_720), (38.5, 62.5), (79, 82.4), (0, 1), (99.9, 100.1)):
+            ticks = charts.nice_ticks(low, high)
+            with self.subTest(low=low, high=high):
+                self.assertLessEqual(ticks[0], low + 1e-9)
+                self.assertGreaterEqual(ticks[-1], high - 1e-6)
+                self.assertTrue(3 <= len(ticks) <= 6, ticks)
 
-    def test_workout_a_preview_opens_from_home_and_training(self):
-        self.screen("home").preview_button.dispatch("on_release")
-        self.assertEqual(self.app.current_screen, "workout_a")
-        self.assertTrue(self.app.go_back())
-        self.assertEqual(self.app.current_screen, "home")
-        self.app.select_tab("training")
-        self.row("training", "Workout A").dispatch("on_release")
-        self.assertEqual(self.app.current_screen, "workout_a")
-        self.assertTrue(self.app.go_back())
-        self.assertEqual(self.app.current_screen, "training")
+    def test_axis_labels_are_short(self):
+        self.assertEqual([charts.short_number(value) for value in (0, 950, 2500, 12_000, 62.5)],
+                         ["0", "950", "2.5k", "12k", "62.5"])
 
-    def test_workout_a_screen_lists_three_exercises_with_three_sets(self):
-        text = texts_of(self.screen("workout_a"))
-        for name in ("Bench Press", "Dumbbell Row", "Squat", "bench_press", "dumbbell_row", "squat"):
-            self.assertIn(name, text)
-        self.assertEqual(text.count("3 sets"), 3)
-        self.assertIn("Total: 3 exercises, 9 sets.", text)
+    def test_tap_selects_the_nearest_mark_and_a_second_tap_clears_it(self):
+        class Touch:
+            def __init__(self, x, y):
+                self.x, self.y, self.pos = x, y, (x, y)
+                self.ud, self.grab_current, self.is_mouse_scrolling = {}, None, False
 
-    def test_hero_back_arrow_and_back_key_on_home(self):
-        self.app.select_tab("hero")
-        self.screen("hero").top_bar.back_button.dispatch("on_release")
-        self.assertEqual(self.app.current_screen, "home")
-        self.assertFalse(self.app._on_keyboard(None, ANDROID_BACK_KEY))
+        chart = charts.LineChart([("2026-12-01", 40), ("2026-12-11", 45), ("2026-12-21", 50)], size=(dp(300), dp(170)))
+        settle(chart)
+        places = chart._places()
+        self.assertAlmostEqual(places[1][0] - places[0][0], places[2][0] - places[1][0])  # Placed by date.
+        for expected in (1, None):
+            touch = Touch(places[1][0] + 5, chart.y + 60)
+            chart.on_touch_down(touch)
+            chart.on_touch_up(touch)
+            self.assertEqual(chart.selected, expected)
+        chart.on_touch_down(Touch(places[1][0], chart.y + 20))  # A scroll is not a tap.
+        chart.on_touch_up(Touch(places[1][0], chart.y + 120))
+        self.assertIsNone(chart.selected)
 
-    def test_avatar_studio_link_on_home_opens_the_hero_tab(self):
-        self.screen("home").avatar_studio_button.dispatch("on_release")
-        self.assertEqual(self.app.current_screen, "hero")
+    def test_chart_uses_the_full_width(self):
+        chart = charts.LineChart([("2026-12-01", 40), ("2026-12-11", 45)])
+        box = widgets.column(chart, width=dp(360))
+        settle(box)
+        self.assertEqual(chart.right_edge, chart.x + dp(360) - dp(6))
 
-    def test_profile_picker_choice_is_kept_across_tabs(self):
-        home = self.screen("home")
-        self.assertNotIn("Ece (demo)", texts_of(home))
-        picker = home.open_profile_picker()
-        self.assertIsInstance(picker, ProfilePicker)
-        self.assertEqual([option.user_id for option in picker.options], ["demo_deniz", "demo_ece"])
-        picker.options[1].dispatch("on_release")
-        self.assertEqual(self.app.active_user_id, "demo_ece")
-        self.assertIn("Ece (demo)", texts_of(home))
-        self.app.select_tab("progress")
-        self.row("progress", "Friends & Weekly Leaderboard").dispatch("on_release")
-        self.assertIn("Ece (demo)", texts_of(self.screen(KELVIN.screen_name)))
-        self.app.select_tab("hero")
-        self.row("hero", "Avatar Studio").dispatch("on_release")
-        self.assertIn("Ece (demo)", texts_of(self.screen(DURU.screen_name)))
+    def test_empty_charts_draw(self):
+        for chart in (charts.BarChart(), charts.LineChart(), charts.LineChart([("2026-12-01", 0)])):
+            chart.width = dp(300)
+            settle(chart)
 
 
 if __name__ == "__main__":

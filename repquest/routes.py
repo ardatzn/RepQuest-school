@@ -1,66 +1,42 @@
-"""The menus of the Training, Progress and Hero tabs, and which screen each row opens. Shared file.
+"""The screens that open above a tab and the ways to reach them. Shared file. It does not import Kivy.
 
-Menu rows use plain feature labels. A student's name appears only inside the screen the row opens.
-This module does not import Kivy, so tests and READMEs can check the routes anywhere.
+A route is a screen name, with an argument after a colon when the screen needs one: ``exercise:bench_press``.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-
-from repquest.demo_data import WORKOUT_A
-from repquest.navigation import HERO, PROGRESS, TRAINING, TABS
 from repquest.team_registry import ARDA, DURU, FERHAT, JUDITH, KELVIN, MEHMET_ARIF
 
-WORKOUT_A_SCREEN = "workout_a"
+WELCOME = "welcome"
+SETTINGS = "settings"
+HISTORY = "history"
+WORKOUT = "workout"
+EXERCISE = "exercise"
+PLAN_DAY = "plan_day"
 
+LOG = JUDITH.screen_name
+LIBRARY = FERHAT.screen_name
+PLAN = ARDA.screen_name
+AWARDS = DURU.screen_name
+LEADERBOARD = KELVIN.screen_name
+DATABASE = MEHMET_ARIF.screen_name
 
-@dataclass(frozen=True)
-class MenuRow:
-    label: str
-    screen: str
-
-
-@dataclass(frozen=True)
-class MenuGroup:
-    title: str
-    rows: tuple[MenuRow, ...]
-
-
-MENUS: dict[str, tuple[MenuGroup, ...]] = {
-    TRAINING.key: (
-        MenuGroup("YOUR WORKOUTS", (MenuRow(WORKOUT_A.name, WORKOUT_A_SCREEN),)),
-        MenuGroup(
-            "TRAINING",
-            (
-                MenuRow("Fitness Level Test", ARDA.screen_name),
-                MenuRow("Programs", ARDA.screen_name),
-                MenuRow("Exercise Library", FERHAT.screen_name),
-                MenuRow("History", JUDITH.screen_name),
-            ),
-        ),
-        MenuGroup("DATA", (MenuRow("Database & Integration", MEHMET_ARIF.screen_name),)),
-    ),
-    PROGRESS.key: (
-        MenuGroup(
-            "PROGRESS",
-            (
-                MenuRow("Consistency", JUDITH.screen_name),
-                MenuRow("Friends & Weekly Leaderboard", KELVIN.screen_name),
-            ),
-        ),
-    ),
-    HERO.key: (MenuGroup("HERO", (MenuRow("Avatar Studio", DURU.screen_name),)),),
+# How a person reaches each team screen, as the README files describe it.
+WAYS: dict[str, tuple[str, ...]] = {
+    DATABASE: ("Settings → Version (tap 5 times)",),
+    PLAN: ("Training → Level test",),
+    LIBRARY: ("Training → Exercise library", "Workout → Add exercise"),
+    LOG: ("Today → Start workout", "Training → Start"),
+    AWARDS: ("Character → Stages and awards",),
+    LEADERBOARD: ("Progress → Leaderboard",),
 }
 
 
-def routes_to(screen: str) -> list[str]:
-    """Every menu path that opens ``screen``, such as ``"Training → History"``, in tab order."""
-    labels = {tab.key: tab.label for tab in TABS}
-    return [
-        f"{labels[tab_key]} → {row.label}"
-        for tab_key, groups in MENUS.items()
-        for group in groups
-        for row in group.rows
-        if row.screen == screen
-    ]
+def route(screen: str, argument: object = "") -> str:
+    return f"{screen}:{argument}" if argument != "" else screen
+
+
+def split(name: str) -> tuple[str, str]:
+    """The screen name and the argument of a route."""
+    screen, _, argument = name.partition(":")
+    return screen, argument

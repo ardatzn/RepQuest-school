@@ -2,7 +2,7 @@
 
 **Student:** Arda Tözün
 **Folder:** `team/arda/`
-**In the app:** **Training → Fitness Level Test**, or **Training → Programs**
+**In the app:** **Training → Level test**
 
 A short fitness test that sets the user's fitness level and builds a personal weekly plan.
 
@@ -10,9 +10,9 @@ A short fitness test that sets the user's fitness level and builds a personal we
 
 | File | Purpose |
 |---|---|
-| `assignment.py` | Feature name, your name and the assignment texts on the screen. |
-| `plan_generator.py` | The questions, the level rules, the plan rules and reading the saved plan. |
-| `screen.py` | The screen, `FitnessPlanScreen`: the test, the weekly plan and the assignment. |
+| `assignment.py` | Feature name, your name and the task. |
+| `plan_generator.py` | The questions, the level rules, the plan rules, reading the saved plan and changing one day. |
+| `screen.py` | The screen, `FitnessPlanScreen`: the four questions, the level and the weekly plan. |
 | `test_plan_generator.py` | The acceptance test and the tests of the rules. |
 | `test_screen.py` | Tests for the screen. They need a desktop window. |
 | `README.md` | This file. |
@@ -36,7 +36,7 @@ simple values chosen for this project, not a medical or sports science standard.
 
 ## Plan rules
 
-| Level | Exercises per day | Sets | Reps (advice on the screen) |
+| Level | Exercises per day | Sets | Reps (advice) |
 |---|---|---|---|
 | Beginner | 3 | 2 | 12 |
 | Intermediate | 4 | 3 | 10 |
@@ -45,9 +45,11 @@ simple values chosen for this project, not a medical or sports science standard.
 - The plan goes round the muscle groups and continues on the next day where it stopped, so the week is balanced.
 - When a group comes up again, its next exercise is used. An exercise is never repeated on the same day.
 - Nothing is random: the same answers and the same library always give the same plan.
-- The exercises come from the `exercises` table. It now has the three exercises of Workout A, so every day has those
-  three. When the exercise library is added to that table, the plans use it without a change here.
-- `integration.save_level_and_plan` saves the level and the plan together and replaces the older plan.
+- The exercises come from the `exercises` table, which has the 30 exercises of Ferhat's library.
+- `integration.save_level_and_plan` saves the level and the plan together and replaces the older plan. The
+  screen asks first when there is already a plan.
+- `save_day` changes one training day. A day without exercises is deleted and the days after it move up. The screen
+  for this is `repquest/ui/plan_day.py`.
 
 ## Acceptance example
 
@@ -57,7 +59,7 @@ Entering 20 push-ups, 30 squats, a 60-second plank and 3 training days twice giv
 
 1. Create your branch from the latest `main`:
    `git switch main && git pull && git switch -c feature/arda-<topic>`
-2. Run the app on your computer with `python main.py` and open your screen: Training tab → Fitness Level Test.
+2. Run the app on your computer with `python main.py` and open your screen: Training tab → Level test.
 3. Change files in this folder only. Shared files (`main.py`, `repquest/`, `tests/`, `buildozer.spec`,
    `requirements*.txt`) change only after the team agrees in a pull request.
 4. Run `pytest`, push your branch and open a pull request to `main`.

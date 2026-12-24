@@ -37,7 +37,7 @@ def is_valid_exercise_id(exercise_id: str) -> bool:
 
 @dataclass(frozen=True)
 class Profile:
-    """A fictional demo profile. Real user data is never stored in this project."""
+    """A fictional profile for tests and for the database screen. People who use the app are in ``store.people``."""
 
     user_id: str
     display_name: str

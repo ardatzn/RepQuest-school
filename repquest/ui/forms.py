@@ -1,42 +1,25 @@
-"""Input widgets in the RepQuest style: choice buttons, text fields, a drop-down list and the profile switch."""
+"""Input widgets: text fields, single choices, a number with - and + and the message line."""
 
 from __future__ import annotations
 
 from collections.abc import Callable, Hashable, Sequence
 
-from kivy.app import App
+from kivy.clock import Clock
+from kivy.graphics import Color
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.gridlayout import GridLayout
-from kivy.uix.spinner import Spinner, SpinnerOption
+from kivy.uix.scrollview import ScrollView
+from kivy.uix.stacklayout import StackLayout
 from kivy.uix.textinput import TextInput
-from kivy.uix.widget import Widget
 
 from repquest import theme
-from repquest.assignments import Assignment
-from repquest.demo_data import DEMO_PROFILES
-from repquest.ui.widgets import Panel, QuestButton, Text, body, bullet_list, caption, ensure_font, label
+from repquest.ui.widgets import Chip, IconButton, QuestButton, Surface, Text, ensure_fonts, label
 
 
-def column(*widgets: Widget, spacing: float = 4) -> BoxLayout:
-    """A column that grows to fit its widgets."""
-    box = BoxLayout(orientation="vertical", size_hint_y=None, height=0, spacing=dp(spacing))
-    box.bind(minimum_height=box.setter("height"))
-    for widget in widgets:
-        box.add_widget(widget)
-    return box
-
-
-def rebuild(container: Widget, widgets: Sequence[Widget]) -> None:
-    """Replace the children of ``container`` with ``widgets``, in order."""
-    container.clear_widgets()
-    for widget in widgets:
-        container.add_widget(widget)
-
-
-def message_label() -> Text:
+def message_label(color=theme.DANGER) -> Text:
     """A status line that takes no space while it is empty."""
-    line = label("")
+    line = label("", color)
     line.height = 0
 
     def fit(*_args) -> None:
@@ -51,29 +34,50 @@ def message_label() -> Text:
     return line
 
 
-def assignment_panel(item: Assignment) -> Panel:
-    """The assignment of a student, shown under the finished feature."""
-    panel = Panel()
-    for widget in (
-        caption("ASSIGNMENT"), body(item.summary, theme.TEXT_PRIMARY), bullet_list(item.will_build),
-        caption("ACCEPTANCE EXAMPLE"), body(item.acceptance_example),
-        caption("FOLDER"), label(f"{item.folder}/"),
-    ):
-        panel.add_widget(widget)
-    return panel
+class FormField(Surface, TextInput):
+    """A one-line text field. ``numbers`` opens the number keyboard and selects the old number on a tap."""
+
+    def __init__(self, hint: str = "", numbers: str | None = None, center: bool = False, style=theme.BODY, **kwargs):
+        ensure_fonts()
+        size = theme.font_px(style.size)
+        height = max(dp(48), size * 1.3 + dp(20))
+        if numbers:
+            kwargs.update(input_filter=numbers, input_type="number")
+        super().__init__(
+            hint_text=hint, multiline=False, write_tab=False, size_hint_y=None, height=height,
+            font_name=style.font, font_size=size, padding=(dp(12), (height - size * 1.22) / 2, dp(12), 0),
+            halign="center" if center else "left", background_normal="", background_active="",
+            background_disabled_normal="", background_color=theme.CLEAR, foreground_color=theme.TEXT_PRIMARY,
+            hint_text_color=theme.TEXT_SECONDARY, cursor_color=theme.PRIMARY,
+            selection_color=(*theme.PRIMARY[:3], 0.35), **kwargs,
+        )
+        self._numbers = bool(numbers)
+        self.init_surface(theme.SURFACE_VARIANT, theme.SURFACE_VARIANT, 1.5, theme.RADIUS_SMALL)
+        with self.canvas.before:  # The text takes the last color, which is the one of the surface without this.
+            self._text_color = Color(*theme.TEXT_SECONDARY)
+        self.bind(focus=self._focus_changed, text=self._show_color)
+        self._show_color()
+
+    def _show_color(self, *_args) -> None:
+        self._text_color.rgba = self.foreground_color if self.text else self.hint_text_color
+
+    def _focus_changed(self, _field, focus: bool) -> None:
+        self.set_surface(border=theme.PRIMARY if focus else theme.SURFACE_VARIANT)
+        if focus and self._numbers:
+            Clock.schedule_once(lambda _dt: self.select_all())
 
 
 class ChoiceRow(GridLayout):
-    """Buttons of which exactly one is chosen. The chosen one has the blue primary fill."""
+    """Buttons of equal width of which exactly one is chosen."""
 
     def __init__(self, options: Sequence[tuple[Hashable, str]], selected: Hashable = None,
                  on_change: Callable[[Hashable], None] | None = None, cols: int | None = None, **kwargs):
-        super().__init__(cols=cols or len(options), size_hint_y=None, spacing=dp(8), **kwargs)
+        super().__init__(cols=cols or len(options), size_hint_y=None, height=0, spacing=dp(8), **kwargs)
         self._on_change = on_change
         self.buttons: dict[Hashable, QuestButton] = {}
         for value, text in options:
             button = QuestButton(text, on_release=lambda value=value: self.choose(value))
-            button.padding = (dp(4), dp(12))  # Narrow columns keep words like "Shoulders" on one line.
+            button.padding = (dp(4), dp(10))
             self.buttons[value] = button
             self.add_widget(button)
         self.bind(minimum_height=self.setter("height"))
@@ -91,53 +95,72 @@ class ChoiceRow(GridLayout):
             self._on_change(value)
 
 
-class ProfileSwitch(ChoiceRow):
-    """Chooses the active demo profile, like the person button on Home. Every screen follows the choice."""
+class _Chips:
+    """Chips of which one is chosen. The layouts below add the chips to themselves."""
 
-    def __init__(self, **kwargs):
-        app = App.get_running_app()
-        super().__init__([(profile.user_id, profile.display_name) for profile in DEMO_PROFILES],
-                         selected=app.active_user_id,
-                         on_change=lambda user_id: setattr(app, "active_user_id", user_id), **kwargs)
-        app.bind(active_user_id=lambda _app, user_id: self.show(user_id))
+    def fill(self, options: Sequence[tuple[Hashable, str]], selected: Hashable,
+             on_change: Callable[[Hashable], None] | None, box) -> None:
+        self._on_change = on_change
+        self.chips = {value: Chip(text, lambda value=value: self.choose(value)) for value, text in options}
+        for chip in self.chips.values():
+            box.add_widget(chip)
+        self.show(selected)
 
+    def show(self, value: Hashable) -> None:
+        self.value = value
+        for option, chip in self.chips.items():
+            chip.set_on(option == value)
 
-class FormField(TextInput):
-    """A one-line text field in the dark theme."""
-
-    def __init__(self, hint: str, **kwargs):
-        ensure_font()
-        size = theme.font_px(theme.BODY.size)
-        super().__init__(
-            hint_text=hint, multiline=False, write_tab=False, size_hint_y=None, height=max(dp(48), size * 1.5 + dp(24)),
-            font_name=theme.FONT_NAME, font_size=size, padding=(dp(12), dp(12)),
-            background_normal="", background_active="", background_color=theme.SURFACE_VARIANT,
-            foreground_color=theme.TEXT_PRIMARY, hint_text_color=theme.TEXT_SECONDARY,
-            cursor_color=theme.PRIMARY_LIGHT, selection_color=(*theme.PRIMARY_LIGHT[:3], 0.4), **kwargs,
-        )
+    def choose(self, value: Hashable) -> None:
+        self.show(value)
+        if self._on_change is not None:
+            self._on_change(value)
 
 
-class _DropOption(SpinnerOption):
-    def __init__(self, **kwargs):
-        super().__init__(font_name=theme.FONT_NAME, font_size=theme.font_px(theme.LABEL.size), background_normal="",
-                         background_down="", background_color=theme.SURFACE_VARIANT, color=theme.TEXT_PRIMARY,
-                         shorten=True, shorten_from="right", halign="left", valign="middle", padding=(dp(12), 0),
-                         **kwargs)
-        self.height = max(dp(48), self.font_size * 2)
-        self.bind(size=self.setter("text_size"))
+class ChipGroup(_Chips, StackLayout):
+    """Chips that continue on the next line."""
+
+    def __init__(self, options, selected=None, on_change=None, **kwargs):
+        super().__init__(size_hint_y=None, height=0, spacing=dp(8), **kwargs)
+        self.bind(minimum_height=self.setter("height"))
+        self.fill(options, selected, on_change, self)
 
 
-class DropList(Spinner):
-    """A drop-down list in the dark theme."""
+class ChipScroll(_Chips, ScrollView):
+    """Chips on one line that scrolls to the side."""
 
-    def __init__(self, values: Sequence[str], **kwargs):
-        ensure_font()
-        super().__init__(
-            text=values[0], values=values, option_cls=_DropOption, size_hint_y=None, font_name=theme.FONT_NAME,
-            font_size=theme.font_px(theme.BODY.size), background_normal="", background_down="",
-            background_color=theme.SURFACE_VARIANT, color=theme.PRIMARY_LIGHT, shorten=True, shorten_from="right",
-            halign="left", valign="middle", padding=(dp(12), 0), **kwargs,
-        )
-        self.height = max(dp(48), self.font_size * 2)
-        self.bind(size=self.setter("text_size"))
-        self._dropdown.max_height = dp(320)
+    def __init__(self, options, selected=None, on_change=None, **kwargs):
+        super().__init__(do_scroll_y=False, size_hint_y=None, height=0, bar_width=0, **kwargs)
+        line = BoxLayout(size_hint=(None, None), height=0, spacing=dp(8))
+        line.bind(minimum_width=line.setter("width"), minimum_height=line.setter("height"),
+                  height=self.setter("height"))
+        self.fill(options, selected, on_change, line)
+        self.add_widget(line)
+
+
+class Stepper(BoxLayout):
+    """A whole number between a - and a + button."""
+
+    def __init__(self, value: int, minimum: int, maximum: int, step: int = 1, unit: str = "",
+                 on_change: Callable[[int], None] | None = None, **kwargs):
+        super().__init__(size_hint_y=None, height=dp(48), spacing=dp(4), **kwargs)
+        self.minimum, self.maximum, self.step, self.unit = minimum, maximum, step, unit
+        self._on_change = None
+        self.minus = IconButton("remove", lambda: self.set_value(self.value - step), theme.PRIMARY,
+                                theme.SURFACE_VARIANT, pos_hint={"center_y": 0.5})
+        self.plus = IconButton("add", lambda: self.set_value(self.value + step), theme.PRIMARY,
+                               theme.SURFACE_VARIANT, pos_hint={"center_y": 0.5})
+        self.answer = Text("", theme.TITLE, theme.TEXT_PRIMARY, halign="center", pos_hint={"center_y": 0.5})
+        for widget in (self.minus, self.answer, self.plus):
+            self.add_widget(widget)
+        self.bind(minimum_height=self.setter("height"))
+        self.set_value(value)
+        self._on_change = on_change
+
+    def set_value(self, value: int) -> None:
+        """Show ``value``, kept between the smallest and the largest one."""
+        self.value = max(self.minimum, min(self.maximum, value))
+        unit = self.unit[:-1] if self.value == 1 and self.unit.endswith("s") else self.unit
+        self.answer.text = f"{self.value} {unit}".strip()
+        if self._on_change is not None:
+            self._on_change(self.value)

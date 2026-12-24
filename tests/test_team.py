@@ -3,7 +3,7 @@
 import unittest
 from pathlib import Path
 
-from repquest.routes import routes_to
+from repquest.routes import WAYS
 from repquest.team_registry import ASSIGNMENTS
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -57,7 +57,7 @@ class TeamAssignmentsTest(unittest.TestCase):
     def test_folder_readme_names_every_route_to_the_screen(self):
         for item in ASSIGNMENTS:
             readme = (ROOT / item.folder / "README.md").read_text(encoding="utf-8")
-            routes = routes_to(item.screen_name)
+            routes = WAYS[item.screen_name]
             with self.subTest(folder=item.folder):
                 self.assertTrue(routes)
                 for route in routes:

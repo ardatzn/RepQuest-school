@@ -18,7 +18,7 @@ package.domain = com.repquest
 source.dir = .
 
 # (list) Source files to include (leave empty to include all the files)
-source.include_exts = py,png
+source.include_exts = py,png,ttf,txt
 
 # (list) List of inclusions using pattern matching
 #source.include_patterns = assets/*,images/*.png
@@ -34,7 +34,7 @@ source.exclude_dirs = tests, bin, dist, data, p4a_recipes, .venv, .venv-build, .
 source.exclude_patterns = team/*/test_*.py
 
 # (str) Application versioning (method 1)
-version = 1.0.0
+version = 2.0.0
 
 # (str) Application versioning (method 2)
 # version.regex = __version__ = ['"](.*)['"]
@@ -53,6 +53,8 @@ presplash.filename = %(source.dir)s/assets/presplash.png
 
 # (str) Icon of the application
 icon.filename = %(source.dir)s/assets/icon.png
+icon.adaptive_foreground.filename = %(source.dir)s/assets/icon_foreground.png
+icon.adaptive_background.filename = %(source.dir)s/assets/icon_background.png
 
 # (list) Supported orientations
 # Valid options are: landscape, portrait, portrait-reverse, landscape-reverse, or all
@@ -89,7 +91,7 @@ fullscreen = 0
 # red, blue, green, black, white, gray, cyan, magenta, yellow, lightgray,
 # darkgray, grey, lightgrey, darkgrey, aqua, fuchsia, lime, maroon, navy,
 # olive, purple, silver, teal.
-android.presplash_color = #0D1117
+android.presplash_color = #0F1014
 
 # (string) Presplash animation using Lottie format.
 # see https://lottiefiles.com/ for examples and https://airbnb.design/lottie/
@@ -98,8 +100,6 @@ android.presplash_color = #0D1117
 #android.presplash_lottie = "path/to/lottie/file.json"
 
 # (str) Adaptive icon of the application (used if Android API level is 26+ at runtime)
-#icon.adaptive_foreground.filename = %(source.dir)s/data/icon_fg.png
-#icon.adaptive_background.filename = %(source.dir)s/data/icon_bg.png
 
 # (list) Permissions
 # (See https://python-for-android.readthedocs.io/en/latest/buildoptions.html for all the supported syntaxes and properties)

@@ -1,7 +1,7 @@
 """The shared description of one student assignment.
 
-Each student folder defines its own ``ASSIGNMENT`` in ``team/<name>/assignment.py``. The home menu and the
-placeholder screens are built from these values, so the text a student sees in the app matches their folder README.
+Each student folder defines its own ``ASSIGNMENT`` in ``team/<name>/assignment.py``. The app uses
+the screen name, and a test checks that the texts match the folder README.
 """
 
 from __future__ import annotations

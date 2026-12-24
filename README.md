@@ -1,50 +1,49 @@
 # RepQuest School
 
-**Train in real life. Log the workout. Earn progress. Watch your avatar grow.**
+**Train in real life. Log the workout. Earn XP. Watch your character grow.**
 
-RepQuest School builds on RepQuest, the original fitness app concept and Android project created by Arda Tözün.
-Team Fusion develops the school edition.
+RepQuest School is a gym tracker for Android. You log every training day, and each finished workout gives XP that raises
+your level and builds your character. Team Fusion develops this school edition for the course AII020 System Analysis &
+Design. It builds on RepQuest, the original fitness app concept and Android project created by Arda Tözün.
 
-## [⬇ Download the app (APK)](https://github.com/ardatzn/RepQuest-school/releases/download/v1.0.0/repquest-school-1.0.0.apk)
+## [⬇ Download the app (APK)](https://github.com/ardatzn/RepQuest-school/releases/download/v2.0.0/repquest-school-2.0.0.apk)
 
 Android 7.0 or newer, ARM64 phones such as the Galaxy A57. Open the file on the phone and allow your browser or file
-manager to install apps when Android asks. The app is called **RepQuest School** and works without internet.
-
-## Team Fusion assignments
-
-| Student | Folder | Screen and feature to complete | Where it opens in the app |
-|---|---|---|---|
-| Mehmet Arif Yörük | [`team/mehmet_arif/`](team/mehmet_arif/) | Database and Integration | Training → Database & Integration |
-| Arda Tözün | [`team/arda/`](team/arda/) | Fitness Level Test and Personal Workout Plan | Training → Fitness Level Test, or Training → Programs |
-| Ferhat Altunel | [`team/ferhat/`](team/ferhat/) | Exercise Library, Search, and Filters | Training → Exercise Library |
-| Judith Ilunga | [`team/judith/`](team/judith/) | Workout Logging, History, and Streaks | Training → History, or Progress → Consistency |
-| Duru Göktaş | [`team/duru/`](team/duru/) | XP, Game Levels, and Avatar | Hero → Avatar Studio |
-| Kelvin Chukwukelu | [`team/kelvin/`](team/kelvin/) | Friends and Weekly Leaderboard | Progress → Friends & Weekly Leaderboard |
-
-Open the tab at the bottom of the app, then tap the row. Each screen shows its feature name with **Assigned to** and the
-student's name, then the feature, and at the end the assignment with its acceptance example.
+manager to install apps when Android asks. The app is called **RepQuest School** and works without internet or an
+account.
 
 ## What the app does
 
-- **Fitness level test and plan:** four answers give a level of beginner, intermediate or advanced and a weekly plan.
-- **Exercise library:** 30 exercises with search by name and a filter for six muscle groups.
-- **Workout log:** weight and reps for every set, a history of finished workouts and a streak of training days.
-- **XP and avatar:** every completed set gives 10 XP, once per workout. Every 100 XP raises the game level, and the avatar
-  changes at levels 3, 6 and 10.
-- **Friends and leaderboard:** a friend request between the two profiles, and a ranking by XP earned from Monday to
-  Sunday.
-- **Database & Integration:** the state of the 11 tables and a demo that runs the full flow in a temporary database.
+| Tab | What is there |
+|---|---|
+| **Today** | Level and character, the days of this week, the streak, the next workout of the plan and the workouts of today |
+| **Training** | The weekly plan with its days, the level test and the exercise library |
+| **Progress** | Charts for XP and weight lifted per week, sets per muscle group, body weight, records, the history calendar and the leaderboard |
+| **Character** | The character with its muscle groups, its look, the six stages and the achievements |
 
-Home and Hero show the saved level, XP, streak and avatar of the active profile. There are two fictional demo profiles,
-Deniz (demo) and Ece (demo). Choose one with the person button on Home, or on the log and friends screens. All data stays
-in a local SQLite database in the app's private storage.
+- **Workout log:** weight and reps for every set, filled in from the last time, with a rest timer. A workout that is not
+  finished stays saved when the app closes. Earlier days can be logged too, and a finished workout can be changed. An empty workout can start from
+  the template Workout A.
+- **Exercise library:** 30 exercises with search and a filter for six muscle groups. Every exercise has its own chart,
+  best set and all sessions.
+- **Level test and plan:** four answers give a fitness level and a weekly plan. Every day of the plan can be changed.
+- **XP and levels:** every finished set gives 10 XP, once per workout. Level 2 needs 100 XP, and each next level needs 50
+  XP more than the one before.
+- **Character:** the muscle groups that you train grow on the pixel character. Its clothes change at the levels 3, 6, 10,
+  15 and 20. Skin, hair and hair color can be chosen.
+- **Friends and leaderboard:** several people can use the app on one phone. Friends are ranked by the XP earned from
+  Monday to Sunday.
 
-### A short demo
+## Team Fusion
 
-1. Training → Fitness Level Test: enter the answers and tap **Create my plan**.
-2. Home → **Log a workout**: add sets and tap **Finish workout**.
-3. Hero: see the new XP and the avatar.
-4. Progress → Friends & Weekly Leaderboard: send a request, choose the other profile and accept it.
+| Student | Folder | Feature | Where it opens in the app |
+|---|---|---|---|
+| Mehmet Arif Yörük | [`team/mehmet_arif/`](team/mehmet_arif/) | Database and Integration | Settings → Version (tap 5 times) |
+| Arda Tözün | [`team/arda/`](team/arda/) | Fitness Level Test and Personal Workout Plan | Training → Level test |
+| Ferhat Altunel | [`team/ferhat/`](team/ferhat/) | Exercise Library, Search, and Filters | Training → Exercise library, or Workout → Add exercise |
+| Judith Ilunga | [`team/judith/`](team/judith/) | Workout Logging, History, and Streaks | Today → Start workout, or Training → Start |
+| Duru Göktaş | [`team/duru/`](team/duru/) | XP, Game Levels, and Avatar | Character → Stages and awards |
+| Kelvin Chukwukelu | [`team/kelvin/`](team/kelvin/) | Friends and Weekly Leaderboard | Progress → Leaderboard |
 
 ## Run on your computer
 
@@ -68,10 +67,9 @@ The desktop app uses a database in your user data folder. To use another file, s
 pytest
 ```
 
-- `tests/` checks the shared parts: data contracts, SQLite setup, build settings, the tab back stacks, every menu
-  route, Back and the profile choice. The tests in `tests/test_ui.py` open a Kivy window and are skipped on a machine
-  without a display.
-- `tests/test_app_flow.py` uses the finished app by tapping: from the level test to the weekly leaderboard.
+- `tests/` checks the shared parts: data contracts, SQLite setup, people and settings, statistics, the character, build
+  settings, the tab back stacks and Back. Tests that open a Kivy window are skipped on a machine without a display.
+- `tests/test_app_flow.py` uses the app by tapping: from the first start to charts, records and the leaderboard.
 - `team/<name>/test_*.py` holds the acceptance test and the detail tests of each feature.
 
 ## Build the APK
@@ -97,20 +95,23 @@ Settings are in `buildozer.spec`: app name **RepQuest School**, package `com.rep
 ```
 main.py                     Kivy entry point (Buildozer builds the APK from this file)
 buildozer.spec              Android build settings
-assets/                     App icon and splash image
+assets/                     App icon, splash image and fonts with their licenses
 p4a_recipes/                APK build recipe: Kivy without network-only packages (not part of the app)
 repquest/                   Shared code: change only after the team agrees
   app.py                    App, bottom tabs, screen changes, database setup
   navigation.py             The four tabs and their back stacks (no Kivy, tested on its own)
-  routes.py                 Training, Progress and Hero menu rows and the screen each one opens
-  features.py               Opens the app database for the features, and reads the progress for Home and Hero
+  routes.py                 The names of all screens and the way to every team screen
+  features.py               Connects the team features: reads the progress and finishes a workout
+  store.py                  People, settings, the unfinished workout and body weight
+  stats.py                  Records, weeks, streaks and muscle groups, calculated from the history
+  character.py              Draws the pixel character from its muscles, clothes and look
   contracts.py              Shared data contract: IDs, muscle groups, fitness levels
-  demo_data.py              Two demo profiles and Workout A (read-only)
+  demo_data.py              Workout A, and two fictional profiles for tests and the database screen
   db.py                     SQLite connection and starter setup
   assignments.py            The Assignment type every student folder uses
   team_registry.py          The six assignments in menu order
-  theme.py                  Colors from the original RepQuest palette
-  ui/                       Home, tab screens, Workout A preview, StudentScreen base class, widgets, form inputs
+  theme.py                  Colors, text sizes and fonts
+  ui/                       Shared screens, charts, cards, form inputs and widgets
 team/<name>/                One folder per student: screen, feature code, acceptance test, README
 tests/                      Tests for the shared parts and the whole app
 ```
@@ -121,7 +122,7 @@ The shared IDs and rules are in `repquest/contracts.py`. Every student reviews a
 
 | ID | Type | Example | Meaning |
 |---|---|---|---|
-| `user_id` | TEXT | `demo_deniz` | A profile. This project only uses fictional demo profiles. |
+| `user_id` | TEXT | `user_3f2a…` | A person who uses the app. `demo_deniz` and `demo_ece` are fictional profiles for tests. |
 | `exercise_id` | TEXT, `^[a-z0-9_]{1,64}$` | `bench_press` | The permanent ID of a library exercise. The display name is not an ID. |
 | `template_id` | TEXT | `workout_a` | A reusable template such as Workout A. A template is not a finished workout. |
 | `workout_id` | TEXT, `uuid.uuid4().hex` | `3f2a…` | One finished workout. It is created only when a workout is finished. |
@@ -138,7 +139,6 @@ Other rules:
   date it was earned.
 - **Streak:** counts consecutive training days. A second workout on the same day does not raise it again.
 - **Weekly leaderboard:** ranks by XP earned in the selected week, not by total XP.
-- **Demo:** friends and the leaderboard must work with the two demo profiles (`demo_deniz`, `demo_ece`).
 
 ## The full flow
 
@@ -150,8 +150,8 @@ Other rules:
 6. XP, game level and avatar (Duru)
 7. Weekly leaderboard with friends (Kelvin)
 
-All data lives in the SQLite tables that Mehmet Arif designs, and he connects the features into this flow. The
-end-to-end scenario goes in `team/mehmet_arif/test_end_to_end.py`.
+All data lives in the 11 SQLite tables that Mehmet Arif designed, plus `app_state` (settings and the unfinished workout)
+and `body_weights` from `repquest/store.py`. The end-to-end scenario is in `team/mehmet_arif/test_end_to_end.py`.
 
 ## Branches and pull requests
 
@@ -180,5 +180,15 @@ Rules:
 
 ## Data and privacy
 
-The project uses fictional demo profiles only, never real user data. Local databases, build output, keystores and
-`.env` files are not committed.
+The app has no internet permission. Names, workouts and body weights stay in a local SQLite database in the app's private
+storage. A person and all their data can be deleted in Settings. With Android's own backup turned on, the phone can copy
+this database to the owner's Google account.
+
+The repository and its tests contain fictional data only. Local databases, build output, keystores and `.env` files are
+not committed.
+
+## Fonts
+
+[Barlow](https://github.com/jpt/barlow) (SIL Open Font License 1.1) and
+[Material Icons](https://github.com/google/material-design-icons) (Apache License 2.0). The license texts are in
+`assets/fonts/`.

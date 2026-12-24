@@ -2,10 +2,10 @@
 
 Same rules as the original RepQuest app (``TabNavigation.kt``):
 
-- Each tab keeps its own back stack. Home's root is the app's root.
+- Each tab keeps its own back stack. Today's root is the app's root.
 - Tapping another tab shows it as it was left. Tapping the shown tab returns it to its root.
-- Back closes the screen on top and shows the menu it was opened from. Back on a tab's root shows Home.
-  Back on Home's root is not handled, so Android closes the app.
+- Back closes the screen on top and shows the menu it was opened from. Back on a tab's root shows Today.
+  Back on Today's root is not handled, so Android closes the app.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ from dataclasses import dataclass
 class Tab:
     key: str
     label: str
+    icon: str = ""
 
     @property
     def root(self) -> str:
@@ -24,10 +25,10 @@ class Tab:
         return self.key
 
 
-HOME = Tab("home", "Home")
-TRAINING = Tab("training", "Training")
-PROGRESS = Tab("progress", "Progress")
-HERO = Tab("hero", "Hero")
+HOME = Tab("home", "Today", "today")
+TRAINING = Tab("training", "Training", "dumbbell")
+PROGRESS = Tab("progress", "Progress", "chart")
+HERO = Tab("hero", "Character", "person")
 
 TABS: tuple[Tab, ...] = (HOME, TRAINING, PROGRESS, HERO)
 

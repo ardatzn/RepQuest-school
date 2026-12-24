@@ -2,7 +2,7 @@
 
 **Student:** Ferhat Altunel
 **Folder:** `team/ferhat/`
-**In the app:** **Training → Exercise Library**
+**In the app:** **Training → Exercise library**, or **Workout → Add exercise**
 
 A list of exercises with search by name and filters by muscle group.
 
@@ -10,9 +10,9 @@ A list of exercises with search by name and filters by muscle group.
 
 | File | Purpose |
 |---|---|
-| `assignment.py` | Feature name, your name and the assignment texts on the screen. |
+| `assignment.py` | Feature name, your name and the task. |
 | `exercise_library.py` | The 30 exercises, search, filter and adding the library to the database. |
-| `screen.py` | The screen, `ExerciseLibraryScreen`: search, filter, results and assignment. |
+| `screen.py` | The screen, `ExerciseLibraryScreen`: search, filter and results, also for choosing exercises. |
 | `test_exercise_library.py` | The acceptance test and detail tests. |
 | `README.md` | This file. |
 
@@ -30,6 +30,9 @@ A list of exercises with search by name and filters by muscle group.
 - The filter uses the main muscle. Search and filter work together.
 - `add_to_database` copies the library to the shared `exercises` tables, so plans and workouts can use every exercise.
 
+- A tap opens the exercise with its chart, records and sessions (`repquest/ui/exercise.py`). From a workout or a
+  training day, a tap chooses exercises instead.
+
 ## Acceptance example
 
 Searching "press" shows Bench Press. The Back filter shows Dumbbell Row and hides Squat.
@@ -38,7 +41,7 @@ Searching "press" shows Bench Press. The Back filter shows Dumbbell Row and hide
 
 1. Create your branch from the latest `main`:
    `git switch main && git pull && git switch -c feature/ferhat-<topic>`
-2. Run the app on your computer with `python main.py` and open your screen: Training tab → Exercise Library.
+2. Run the app on your computer with `python main.py` and open your screen: Training tab → Exercise library.
 3. Change files in this folder only. Shared files (`main.py`, `repquest/`, `tests/`, `buildozer.spec`,
    `requirements*.txt`) change only after the team agrees in a pull request.
 4. Run `pytest`, push your branch and open a pull request to `main`.

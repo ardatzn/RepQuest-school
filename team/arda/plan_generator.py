@@ -167,3 +167,24 @@ def saved_plan(user_id: str) -> list[dict]:
             (user_id,),
         ).fetchall()
     return [dict(row) for row in rows]
+
+
+def save_day(user_id: str, day_number: int, items: list[dict]) -> None:
+    """Replace one training day with ``items`` (``exercise_id`` and ``set_count``, in training order).
+
+    Without items the day is deleted and the days after it move up, so the days stay 1, 2, 3 and so on.
+    """
+    _whole_number(day_number, "day_number", 1)
+    if day_number > MAX_TRAINING_DAYS:
+        raise ValueError(f"a plan has {MAX_TRAINING_DAYS} days at most")
+    with closing(db.connect()) as conn, conn:
+        conn.execute("DELETE FROM plan_exercises WHERE user_id = ? AND day_number = ?", (user_id, day_number))
+        conn.executemany(
+            "INSERT INTO plan_exercises (user_id, day_number, position, exercise_id, set_count) VALUES (?, ?, ?, ?, ?)",
+            [(user_id, day_number, position, item["exercise_id"], item["set_count"])
+             for position, item in enumerate(items, start=1)],
+        )
+        if not items:
+            for later in range(day_number + 1, MAX_TRAINING_DAYS + 1):
+                conn.execute("UPDATE plan_exercises SET day_number = ? WHERE user_id = ? AND day_number = ?",
+                             (later - 1, user_id, later))

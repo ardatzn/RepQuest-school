@@ -1,86 +1,47 @@
 """Arda Tözün's screen: Fitness Level Test and Personal Workout Plan.
 
-Opened from Training → Fitness Level Test and Training → Programs.
-From top to bottom: the test, the saved plan of the active profile and the assignment.
-The answers are changed with - and + buttons, so the phone keyboard never covers the screen.
+Opened from Training → Level test. Four answers give the fitness level and a weekly plan. The plan is then the start of
+every workout in the Training tab.
 """
 
 from __future__ import annotations
 
-from itertools import groupby
-
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.logger import Logger
-from kivy.metrics import dp
-from kivy.uix.boxlayout import BoxLayout
-from kivy.utils import escape_markup
 
-from repquest import theme
-from repquest.demo_data import profile_by_id
-from repquest.ui.forms import assignment_panel, column, rebuild
+from repquest import store, theme
+from repquest.ui.cards import plan_day_card
+from repquest.ui.forms import Stepper, message_label
 from repquest.ui.student import StudentScreen
-from repquest.ui.widgets import Panel, QuestButton, body, caption, label, title
+from repquest.ui.widgets import Panel, QuestButton, Text, caption, column, confirm, label, rebuild, title
 from team.arda import plan_generator
 from team.arda.assignment import ASSIGNMENT
 from team.mehmet_arif import integration
 
-CREATE_TEXT = "Create my plan"
-NO_PLAN = "No plan yet. Answer the questions and tap the button."
-LOAD_ERROR = "Error: The saved plan could not be read. Close the app and try again."
-SAVE_ERROR = "Error: The plan could not be saved. Please try again."
-
-
-class Stepper(BoxLayout):
-    """One question with its answer between a - and a + button."""
-
-    def __init__(self, question: plan_generator.Question, **kwargs):
-        super().__init__(orientation="vertical", size_hint_y=None, spacing=dp(4), **kwargs)
-        self.bind(minimum_height=self.setter("height"))
-        self.question = question
-        self.answer = label("", theme.TEXT_PRIMARY, halign="center", pos_hint={"center_y": 0.5})
-        self.minus = self._button("-", -question.step)
-        self.plus = self._button("+", question.step)
-        row = BoxLayout(size_hint_y=None, spacing=dp(8))
-        row.bind(minimum_height=row.setter("height"))
-        for widget in (self.minus, self.answer, self.plus):
-            row.add_widget(widget)
-        self.add_widget(label(question.text))
-        self.add_widget(row)
-        self.set_value(question.start)
-
-    def _button(self, text: str, change: int) -> QuestButton:
-        return QuestButton(text, on_release=lambda: self.set_value(self.value + change), size_hint_x=None,
-                           width=dp(64), pos_hint={"center_y": 0.5})
-
-    def set_value(self, value: int) -> None:
-        """Show ``value``, kept between the smallest and the largest answer."""
-        self.value = max(self.question.minimum, min(self.question.maximum, value))
-        unit = self.question.unit[:-1] if self.value == 1 else self.question.unit
-        self.answer.text = f"{self.value} {unit}"
+CREATE_TEXT, REPLACE_TEXT = "Create my plan", "Create a new plan"
+LOAD_ERROR = "The saved plan could not be read. Close the app and try again."
+SAVE_ERROR = "The plan could not be saved. Please try again."
 
 
 class FitnessPlanScreen(StudentScreen):
     assignment = ASSIGNMENT
+    page_title = "Level test"
 
     def build_body(self, body_box) -> None:
         self._shown_user_id: str | None = None
-        self.steppers = {question.key: Stepper(question) for question in plan_generator.QUESTIONS}
-        self.create_button = QuestButton(CREATE_TEXT, primary=True, on_release=self.create_plan)
-
-        test = Panel(spacing=dp(12))
-        test.add_widget(caption("FITNESS LEVEL TEST"))
-        for stepper in self.steppers.values():
-            test.add_widget(stepper)
-        test.add_widget(self.create_button)
-
-        self.plan_box = column(spacing=12)
-        self.plan_panel = Panel()
-        self.plan_panel.add_widget(caption("YOUR WEEKLY PLAN"))
-        self.plan_panel.add_widget(self.plan_box)
-
-        for panel in (test, self.plan_panel, assignment_panel(self.assignment)):
-            body_box.add_widget(panel)
+        self.has_plan = False
+        self.steppers = {
+            question.key: Stepper(question.start, question.minimum, question.maximum, question.step, question.unit)
+            for question in plan_generator.QUESTIONS
+        }
+        self.create_button = QuestButton(CREATE_TEXT, primary=True, on_release=self.ask_and_create)
+        self.message = message_label(theme.WARNING)
+        self.result_box = column(spacing=12)
+        for question in plan_generator.QUESTIONS:
+            body_box.add_widget(Panel(title(question.text), self.steppers[question.key]))
+        for widget in (self.message, self.create_button, self.result_box):
+            body_box.add_widget(widget)
         self._scroll = body_box.parent
 
     # Actions ---------------------------------------------------------------------------------------------------------
@@ -89,64 +50,70 @@ class FitnessPlanScreen(StudentScreen):
         return {key: stepper.value for key, stepper in self.steppers.items()}
 
     def refresh(self) -> None:
-        """Show the saved plan of the active profile. Another profile also starts the test again."""
+        """Show the saved plan of the active person. Another person also starts the test again."""
         user_id = App.get_running_app().active_user_id
-        try:
-            with App.get_running_app().open_data():
-                level, plan = plan_generator.saved_level(user_id), plan_generator.saved_plan(user_id)
-        except Exception:  # The app must stay open; the log has the details.
-            Logger.exception("FitnessPlan: the saved plan could not be read")
-            self._show_plan(label(LOAD_ERROR, theme.WARNING))
+        summary = self.summary()
+        if summary is None:
+            self.message.text = LOAD_ERROR
+            rebuild(self.result_box, [])
             return
+        self.message.text = ""
         if user_id != self._shown_user_id:
             self._shown_user_id = user_id
-            for stepper in self.steppers.values():
-                stepper.set_value(stepper.question.start)
-            if plan:
-                self.steppers["training_days"].set_value(plan[-1]["day_number"])
-        self._show_plan(*self._plan_lines(user_id, level, plan))
-
-    def create_plan(self) -> None:
-        """Rate the answers, build the plan and save both. An older plan of this profile is replaced."""
-        user_id, answers = App.get_running_app().active_user_id, self.answers()
-        try:
-            with App.get_running_app().open_data():
-                level = plan_generator.assess_fitness_level(answers)
-                plan = plan_generator.generate_plan(user_id, level, answers["training_days"])
-                integration.save_level_and_plan(user_id, level, plan, App.get_running_app().today())
-        except Exception:
-            Logger.exception("FitnessPlan: the plan could not be saved")
-            self._show_plan(label(SAVE_ERROR, theme.WARNING))
-        else:
-            self.refresh()
-        # After the new lines have their size, so the result is on the screen without scrolling by hand.
-        Clock.schedule_once(self._scroll_to_plan, 0.1)
-
-    def _scroll_to_plan(self, _dt) -> None:
-        """Put the top of the plan at the top of the view. ``ScrollView.scroll_to`` shows the end of a long plan."""
-        content = self._scroll.children[0]
-        hidden = content.height - self._scroll.height
-        if hidden > 0:
-            below = self.plan_panel.top - content.y - self._scroll.height
-            self._scroll.scroll_y = max(0.0, min(1.0, below / hidden))
-
-    # Plan ------------------------------------------------------------------------------------------------------------
-
-    def _show_plan(self, *widgets) -> None:
-        rebuild(self.plan_box, widgets)
+            self._scroll.scroll_y = 1
+            for question in plan_generator.QUESTIONS:
+                self.steppers[question.key].set_value(question.start)
+            self.steppers["training_days"].set_value(max(summary.plan_days(), default=summary.settings["weekly_goal"]))
+        self.has_plan = bool(summary.plan)
+        self.create_button.label.text = REPLACE_TEXT if self.has_plan else CREATE_TEXT
+        rebuild(self.result_box, self._result(summary) if self.has_plan and summary.fitness_level else [])
 
     @staticmethod
-    def _plan_lines(user_id: str, level: str | None, plan: list[dict]) -> list:
-        profile = profile_by_id(user_id)
-        name = label(escape_markup(profile.display_name if profile else user_id))
-        if level is None or not plan:
-            return [name, label(NO_PLAN, theme.TEXT_PRIMARY)]
-        reps = plan_generator.TRAINING_BY_LEVEL[level].reps
-        lines = [name, title(f"Fitness level: {level.capitalize()}")]
-        for day_number, items in groupby(plan, key=lambda item: item["day_number"]):
-            lines.append(column(
-                body(f"Training day {day_number}", theme.TEXT_PRIMARY),
-                *(label(f"{escape_markup(item['name'])}: {item['set_count']} sets × {reps} reps") for item in items),
-            ))
-        lines.append(caption("Rest between training days when you can. Your fitness level is not your game level."))
-        return lines
+    def _result(summary) -> list:
+        training = plan_generator.TRAINING_BY_LEVEL[summary.fitness_level]
+        return [Panel(caption("YOUR LEVEL"), Text(summary.fitness_level.capitalize(), theme.HEADLINE, theme.PRIMARY),
+                      label(f"{training.sets} sets of about {training.reps} reps for each exercise")),
+                *(plan_day_card(number, items, number == summary.next_plan_day())
+                  for number, items in summary.plan_days().items())]
+
+    def ask_and_create(self) -> None:
+        """A new plan replaces the old one, so a person with a plan is asked first."""
+        if self.has_plan:
+            confirm("Replace your plan?", "The training days you have now are replaced.", "Replace", self.create_plan,
+                    danger=False)
+        else:
+            self.create_plan()
+
+    def create_plan(self) -> None:
+        """Rate the answers, build the plan and save both. An older plan of this person is replaced."""
+        app, answers = App.get_running_app(), self.answers()
+        try:
+            with app.open_data():
+                level = plan_generator.assess_fitness_level(answers)
+                plan = plan_generator.generate_plan(app.active_user_id, level, answers["training_days"])
+                integration.save_level_and_plan(app.active_user_id, level, plan, app.today())
+                store.save_settings(app.active_user_id, next_plan_day=1)
+        except Exception:
+            Logger.exception("FitnessPlan: the plan could not be saved")
+            self.message.text = SAVE_ERROR
+            return
+        self.refresh()
+        # The result is then on the screen without scrolling by hand.
+        self._heights: list[float] = []
+        Clock.unschedule(self._scroll_to_plan)
+        Clock.schedule_interval(self._scroll_to_plan, 0)
+
+    def _scroll_to_plan(self, _dt) -> bool:
+        """Put the top of the plan at the top of the view. ``ScrollView.scroll_to`` shows the end of a long plan.
+
+        Runs every frame until the new lines have their final size, which takes longer on a slow phone.
+        """
+        content = self._scroll.children[0]
+        self._heights.append(content.height)
+        if len(self._heights) < 6 or len(set(self._heights[-6:])) > 1:
+            return True
+        hidden = content.height - self._scroll.height
+        if hidden > 0:
+            below = self.result_box.top - content.y - self._scroll.height
+            self._scroll.scroll_y = max(0.0, min(1.0, below / hidden))
+        return False

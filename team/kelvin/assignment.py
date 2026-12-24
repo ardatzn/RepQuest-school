@@ -1,4 +1,4 @@
-"""Kelvin Chukwukelu's assignment. Your screen shows these texts until you build the feature."""
+"""Kelvin Chukwukelu's assignment. The folder README has the same texts."""
 
 from repquest.assignments import Assignment
 

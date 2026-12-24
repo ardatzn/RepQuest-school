@@ -1,4 +1,4 @@
-"""Judith Ilunga's assignment. Your screen shows these texts until you build the feature."""
+"""Judith Ilunga's assignment. The folder README has the same texts."""
 
 from repquest.assignments import Assignment
 
