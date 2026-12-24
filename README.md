@@ -5,7 +5,7 @@
 RepQuest School builds on RepQuest, the original fitness app concept and Android project created by Arda Tözün.
 Team Fusion develops the school edition.
 
-## [⬇ Download the starter APK](https://github.com/ardatzn/RepQuest-school/releases/latest/download/repquest-school-starter.apk)
+## [⬇ Download the app (APK)](https://github.com/ardatzn/RepQuest-school/releases/download/v1.0.0/repquest-school-1.0.0.apk)
 
 Android 7.0 or newer, ARM64 phones such as the Galaxy A57. Open the file on the phone and allow your browser or file
 manager to install apps when Android asks. The app is called **RepQuest School** and works without internet.
@@ -21,26 +21,30 @@ manager to install apps when Android asks. The app is called **RepQuest School**
 | Duru Göktaş | [`team/duru/`](team/duru/) | XP, Game Levels, and Avatar | Hero → Avatar Studio |
 | Kelvin Chukwukelu | [`team/kelvin/`](team/kelvin/) | Friends and Weekly Leaderboard | Progress → Friends & Weekly Leaderboard |
 
-Open the tab at the bottom of the app, then tap the row. The menus use plain feature labels; your screen shows your
-feature name with **Assigned to** and your name under it, then what you will build and an acceptance example. The
-README in your folder lists your files and the same details.
+Open the tab at the bottom of the app, then tap the row. Each screen shows its feature name with **Assigned to** and the
+student's name, then the feature, and at the end the assignment with its acceptance example.
 
-## What the starter app does
+## What the app does
 
-- Opens offline to a Home tab laid out like the original RepQuest Home: the REPQUEST wordmark, a progress card with
-  the avatar, game level and XP bar, and the suggested **Workout A**.
-- Has the original four bottom tabs in the same order: **Home**, **Training**, **Progress** and **Hero**. Each tab keeps
-  its own screens, and the selected tab is highlighted.
-- Shows **Workout A** from the original app as a read-only preview: Bench Press, Dumbbell Row and Squat, three sets
-  each. It opens from Home (**Preview Workout A**) and from Training → Workout A.
-- Opens all six student screens from the Training, Progress and Hero menus. The back arrow and the Android Back gesture
-  return to the menu the screen was opened from; Back on a tab returns to Home.
-- Has two fictional demo profiles, Deniz (demo) and Ece (demo). Choose one with the person button at the top right of
-  Home. Every tab keeps the profile you chose.
-- Creates a local SQLite database in the app's private storage on first start.
+- **Fitness level test and plan:** four answers give a level of beginner, intermediate or advanced and a weekly plan.
+- **Exercise library:** 30 exercises with search by name and a filter for six muscle groups.
+- **Workout log:** weight and reps for every set, a history of finished workouts and a streak of training days.
+- **XP and avatar:** every completed set gives 10 XP, once per workout. Every 100 XP raises the game level, and the avatar
+  changes at levels 3, 6 and 10.
+- **Friends and leaderboard:** a friend request between the two profiles, and a ranking by XP earned from Monday to
+  Sunday.
+- **Database & Integration:** the state of the 11 tables and a demo that runs the full flow in a temporary database.
 
-The feature logic itself (level test, plan, library search, logging, streaks, XP, avatar, friends and leaderboard) is
-left for each student to build.
+Home and Hero show the saved level, XP, streak and avatar of the active profile. There are two fictional demo profiles,
+Deniz (demo) and Ece (demo). Choose one with the person button on Home, or on the log and friends screens. All data stays
+in a local SQLite database in the app's private storage.
+
+### A short demo
+
+1. Training → Fitness Level Test: enter the answers and tap **Create my plan**.
+2. Home → **Log a workout**: add sets and tap **Finish workout**.
+3. Hero: see the new XP and the avatar.
+4. Progress → Friends & Weekly Leaderboard: send a request, choose the other profile and accept it.
 
 ## Run on your computer
 
@@ -64,11 +68,11 @@ The desktop app uses a database in your user data folder. To use another file, s
 pytest
 ```
 
-- `tests/` checks the shared starter: data contracts, SQLite setup, build settings, the tab back stacks, every menu
+- `tests/` checks the shared parts: data contracts, SQLite setup, build settings, the tab back stacks, every menu
   route, Back and the profile choice. The tests in `tests/test_ui.py` open a Kivy window and are skipped on a machine
   without a display.
-- `team/<name>/test_*.py` holds each student's acceptance test. They are skipped until the student removes the `skip`
-  line and writes the scenario.
+- `tests/test_app_flow.py` uses the finished app by tapping: from the level test to the weekly leaderboard.
+- `team/<name>/test_*.py` holds the acceptance test and the detail tests of each feature.
 
 ## Build the APK
 
@@ -99,15 +103,16 @@ repquest/                   Shared code: change only after the team agrees
   app.py                    App, bottom tabs, screen changes, database setup
   navigation.py             The four tabs and their back stacks (no Kivy, tested on its own)
   routes.py                 Training, Progress and Hero menu rows and the screen each one opens
+  features.py               Opens the app database for the features, and reads the progress for Home and Hero
   contracts.py              Shared data contract: IDs, muscle groups, fitness levels
   demo_data.py              Two demo profiles and Workout A (read-only)
   db.py                     SQLite connection and starter setup
   assignments.py            The Assignment type every student folder uses
   team_registry.py          The six assignments in menu order
   theme.py                  Colors from the original RepQuest palette
-  ui/                       Home, tab screens, Workout A preview, StudentScreen base class, widgets
+  ui/                       Home, tab screens, Workout A preview, StudentScreen base class, widgets, form inputs
 team/<name>/                One folder per student: screen, feature code, acceptance test, README
-tests/                      Tests for the shared starter
+tests/                      Tests for the shared parts and the whole app
 ```
 
 ## Shared data contract
@@ -135,7 +140,7 @@ Other rules:
 - **Weekly leaderboard:** ranks by XP earned in the selected week, not by total XP.
 - **Demo:** friends and the leaderboard must work with the two demo profiles (`demo_deniz`, `demo_ece`).
 
-## The full flow when the team is done
+## The full flow
 
 1. Fitness level test (Arda)
 2. Personal workout plan (Arda)

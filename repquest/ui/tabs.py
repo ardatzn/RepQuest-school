@@ -11,8 +11,8 @@ from kivy.uix.screenmanager import Screen
 from repquest import theme
 from repquest.navigation import HERO, PROGRESS, TRAINING, Tab
 from repquest.routes import MENUS
-from repquest.ui.home import START_LEVEL, START_XP, XP_FOR_LEVEL_2
-from repquest.ui.widgets import AvatarSlot, NavRowGroup, Panel, XpBar, child_page, label, tab_page, title
+from repquest.ui.home import fitness_level_text, xp_bar
+from repquest.ui.widgets import AvatarSlot, NavRowGroup, Panel, child_page, label, tab_page, title
 
 
 def _menu_groups(tab: Tab) -> list[NavRowGroup]:
@@ -56,19 +56,32 @@ class HeroScreen(Screen):
         self.add_widget(root)
 
         avatar_box = AnchorLayout(size_hint_y=None, height=dp(200))
-        avatar_box.add_widget(AvatarSlot(200))
+        self.avatar = AvatarSlot(200)
+        avatar_box.add_widget(self.avatar)
         content.add_widget(avatar_box)
 
         facts = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(2))
-        facts.add_widget(title(f"Game level {START_LEVEL}", theme.PROGRESSION, halign="center"))
-        facts.add_widget(label("Fitness level: Not tested yet", theme.TEXT_BODY, halign="center"))
+        self.level_text = title("", theme.PROGRESSION, halign="center")
+        self.stage_text = label("", theme.TEXT_PRIMARY, halign="center")
+        self.fitness_text = label("", theme.TEXT_BODY, halign="center")
+        for text in (self.level_text, self.stage_text, self.fitness_text):
+            facts.add_widget(text)
         facts.bind(minimum_height=facts.setter("height"))
         content.add_widget(facts)
 
-        xp_card = Panel()
-        xp_card.add_widget(XpBar(START_LEVEL, START_XP, XP_FOR_LEVEL_2))
-        content.add_widget(xp_card)
+        self.xp_card = Panel()
+        content.add_widget(self.xp_card)
 
         self.groups = _menu_groups(HERO)
         for group in self.groups:
             content.add_widget(group)
+
+    def on_pre_enter(self, *_args) -> None:
+        """Show the saved progress of the active profile."""
+        summary = App.get_running_app().summary()
+        self.avatar.set_look(summary.look.colors, summary.look.rows)
+        self.level_text.text = f"Game level {summary.game_level}"
+        self.stage_text.text = summary.look.name
+        self.fitness_text.text = f"Fitness level: {fitness_level_text(summary)}"
+        self.xp_card.clear_widgets()
+        self.xp_card.add_widget(xp_bar(summary))

@@ -40,6 +40,7 @@ class StudentScreen(Screen):
         root, content, self.top_bar = child_page(self.assignment.feature, subtitle=f"Assigned to {self.assignment.student}")
         self.add_widget(root)
         self.build_body(content)
+        App.get_running_app().bind(active_user_id=self._profile_changed)
 
     def build_body(self, body_box) -> None:
         """Placeholder content. Replace it in your own screen class with your feature's UI."""
@@ -56,7 +57,15 @@ class StudentScreen(Screen):
         self._profile_label = label("")
         body_box.add_widget(_section("DEMO PROFILE", self._profile_label))
 
+    def refresh(self) -> None:
+        """Show the saved data of the active profile. Called when the screen opens and when the profile changes."""
+
+    def _profile_changed(self, *_args) -> None:
+        if self.manager is not None and self.manager.current == self.name:
+            self.refresh()
+
     def on_pre_enter(self, *args) -> None:
         if self._profile_label is not None:
             profile = profile_by_id(App.get_running_app().active_user_id)
             self._profile_label.text = profile.display_name if profile else "None"
+        self.refresh()

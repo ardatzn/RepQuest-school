@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from kivy.app import App
 from kivy.uix.screenmanager import Screen
 
 from repquest import theme
 from repquest.contracts import MUSCLE_GROUPS
 from repquest.demo_data import WORKOUT_A, demo_exercise
 from repquest.routes import WORKOUT_A_SCREEN
-from repquest.ui.widgets import Panel, body, caption, child_page, label, title
+from repquest.team_registry import JUDITH
+from repquest.ui.widgets import Panel, QuestButton, body, caption, child_page, label, title
 
 
 class WorkoutAScreen(Screen):
@@ -34,7 +36,10 @@ class WorkoutAScreen(Screen):
         content.add_widget(body(f"Total: {len(WORKOUT_A.exercises)} exercises, {set_total} sets.", theme.TEXT_PRIMARY))
         note = Panel()
         note.add_widget(label(
-            "This template is read-only. Starting a workout and logging sets is part of Workout Logging, History, "
-            f"and Streaks. Each finished workout gets a new workout_id; {WORKOUT_A.template_id} stays the template ID."
+            f"This template never changes. Each finished workout gets a new workout_id; {WORKOUT_A.template_id} stays "
+            "the template ID."
         ))
+        self.log_button = QuestButton("Log a workout", primary=True,
+                                      on_release=lambda: App.get_running_app().open_screen(JUDITH.screen_name))
+        note.add_widget(self.log_button)
         content.add_widget(note)

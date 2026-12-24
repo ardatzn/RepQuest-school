@@ -96,9 +96,12 @@ def assess_fitness_level(answers: dict) -> str:
 
 
 def _exercises_by_muscle(conn) -> list[list[str]]:
-    """The exercise ids of every trained muscle group, in product order. Groups without an exercise are left out."""
+    """The exercise ids of every trained muscle group, in product order. Groups without an exercise are left out.
+
+    Inside a group they keep the order in which they were added, which is the order of the library.
+    """
     groups: dict[str, list[str]] = {muscle: [] for muscle in MUSCLE_GROUPS}
-    for row in conn.execute("SELECT exercise_id, primary_muscle FROM exercises ORDER BY exercise_id"):
+    for row in conn.execute("SELECT exercise_id, primary_muscle FROM exercises ORDER BY rowid"):
         groups[row["primary_muscle"]].append(row["exercise_id"])
     return [ids for ids in groups.values() if ids]
 

@@ -7,7 +7,6 @@ The answers are changed with - and + buttons, so the phone keyboard never covers
 
 from __future__ import annotations
 
-from datetime import date
 from itertools import groupby
 
 from kivy.app import App
@@ -19,8 +18,9 @@ from kivy.utils import escape_markup
 
 from repquest import theme
 from repquest.demo_data import profile_by_id
+from repquest.ui.forms import assignment_panel, column, rebuild
 from repquest.ui.student import StudentScreen
-from repquest.ui.widgets import Panel, QuestButton, body, bullet_list, caption, label, title
+from repquest.ui.widgets import Panel, QuestButton, body, caption, label, title
 from team.arda import plan_generator
 from team.arda.assignment import ASSIGNMENT
 from team.mehmet_arif import integration
@@ -29,15 +29,6 @@ CREATE_TEXT = "Create my plan"
 NO_PLAN = "No plan yet. Answer the questions and tap the button."
 LOAD_ERROR = "Error: The saved plan could not be read. Close the app and try again."
 SAVE_ERROR = "Error: The plan could not be saved. Please try again."
-
-
-def _column(*widgets, spacing: float = 4) -> BoxLayout:
-    """A column that grows to fit its widgets."""
-    box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(spacing))
-    box.bind(minimum_height=box.setter("height"))
-    for widget in widgets:
-        box.add_widget(widget)
-    return box
 
 
 class Stepper(BoxLayout):
@@ -83,29 +74,14 @@ class FitnessPlanScreen(StudentScreen):
             test.add_widget(stepper)
         test.add_widget(self.create_button)
 
-        self.plan_box = _column(spacing=12)
+        self.plan_box = column(spacing=12)
         self.plan_panel = Panel()
         self.plan_panel.add_widget(caption("YOUR WEEKLY PLAN"))
         self.plan_panel.add_widget(self.plan_box)
 
-        for panel in (test, self.plan_panel, self._assignment_panel()):
+        for panel in (test, self.plan_panel, assignment_panel(self.assignment)):
             body_box.add_widget(panel)
         self._scroll = body_box.parent
-
-    def _assignment_panel(self) -> Panel:
-        item = self.assignment
-        panel = Panel()
-        for widget in (
-            caption("ASSIGNMENT"), body(item.summary, theme.TEXT_PRIMARY), bullet_list(item.will_build),
-            caption("ACCEPTANCE EXAMPLE"), body(item.acceptance_example),
-            caption("FOLDER"), label(f"{item.folder}/"),
-        ):
-            panel.add_widget(widget)
-        return panel
-
-    def on_pre_enter(self, *args) -> None:
-        super().on_pre_enter(*args)
-        self.refresh()
 
     # Actions ---------------------------------------------------------------------------------------------------------
 
@@ -116,8 +92,7 @@ class FitnessPlanScreen(StudentScreen):
         """Show the saved plan of the active profile. Another profile also starts the test again."""
         user_id = App.get_running_app().active_user_id
         try:
-            with integration.use_database(App.get_running_app().database_path()):
-                integration.prepare_database()
+            with App.get_running_app().open_data():
                 level, plan = plan_generator.saved_level(user_id), plan_generator.saved_plan(user_id)
         except Exception:  # The app must stay open; the log has the details.
             Logger.exception("FitnessPlan: the saved plan could not be read")
@@ -135,11 +110,10 @@ class FitnessPlanScreen(StudentScreen):
         """Rate the answers, build the plan and save both. An older plan of this profile is replaced."""
         user_id, answers = App.get_running_app().active_user_id, self.answers()
         try:
-            with integration.use_database(App.get_running_app().database_path()):
-                integration.prepare_database()
+            with App.get_running_app().open_data():
                 level = plan_generator.assess_fitness_level(answers)
                 plan = plan_generator.generate_plan(user_id, level, answers["training_days"])
-                integration.save_level_and_plan(user_id, level, plan, date.today().isoformat())
+                integration.save_level_and_plan(user_id, level, plan, App.get_running_app().today())
         except Exception:
             Logger.exception("FitnessPlan: the plan could not be saved")
             self._show_plan(label(SAVE_ERROR, theme.WARNING))
@@ -159,9 +133,7 @@ class FitnessPlanScreen(StudentScreen):
     # Plan ------------------------------------------------------------------------------------------------------------
 
     def _show_plan(self, *widgets) -> None:
-        self.plan_box.clear_widgets()
-        for widget in widgets:
-            self.plan_box.add_widget(widget)
+        rebuild(self.plan_box, widgets)
 
     @staticmethod
     def _plan_lines(user_id: str, level: str | None, plan: list[dict]) -> list:
@@ -172,7 +144,7 @@ class FitnessPlanScreen(StudentScreen):
         reps = plan_generator.TRAINING_BY_LEVEL[level].reps
         lines = [name, title(f"Fitness level: {level.capitalize()}")]
         for day_number, items in groupby(plan, key=lambda item: item["day_number"]):
-            lines.append(_column(
+            lines.append(column(
                 body(f"Training day {day_number}", theme.TEXT_PRIMARY),
                 *(label(f"{escape_markup(item['name'])}: {item['set_count']} sets × {reps} reps") for item in items),
             ))

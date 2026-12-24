@@ -12,7 +12,7 @@ from kivy.app import App
 from kivy.core.text import Label as CoreLabel
 from kivy.core.window import Window
 from kivy.graphics import Color, Line, Rectangle
-from kivy.metrics import dp
+from kivy.metrics import Metrics, dp
 from kivy.properties import BooleanProperty, StringProperty
 from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.boxlayout import BoxLayout
@@ -20,6 +20,7 @@ from kivy.uix.gridlayout import GridLayout
 from kivy.uix.label import Label
 from kivy.uix.scrollview import ScrollView
 from kivy.uix.widget import Widget
+from kivy.utils import get_color_from_hex
 
 from repquest import theme
 from repquest.navigation import TABS
@@ -243,7 +244,7 @@ class Icon(Widget):
 
 
 class PixelHero(Widget):
-    """A simple pixel-art lifter for the avatar slot. A placeholder until Duru's avatar feature draws the real one."""
+    """The pixel-art lifter of the avatar slot. ``set_look`` shows an avatar stage of Duru's feature."""
 
     PIXELS = (
         "....hhhh....",
@@ -274,7 +275,14 @@ class PixelHero(Widget):
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.pixels, self.palette = self.PIXELS, self.PALETTE
         self.bind(pos=self._redraw, size=self._redraw)
+
+    def set_look(self, colors: dict[str, str], rows: dict[int, str]) -> None:
+        """Change the basic figure: ``colors`` maps pixel letters to hex colors, ``rows`` replaces whole rows."""
+        self.palette = {**self.PALETTE, **{key: get_color_from_hex(value) for key, value in colors.items()}}
+        self.pixels = tuple(rows.get(index, row) for index, row in enumerate(self.PIXELS))
+        self._redraw()
 
     def _redraw(self, *_args) -> None:
         self.canvas.clear()
@@ -285,20 +293,21 @@ class PixelHero(Widget):
         left = self.x + (self.width - cell * cols) / 2
         top = self.y + (self.height + cell * rows) / 2
         with self.canvas:
-            for r, row in enumerate(self.PIXELS):
+            for r, row in enumerate(self.pixels):
                 for c, key in enumerate(row):
-                    if key in self.PALETTE:
-                        Color(*self.PALETTE[key])
+                    if key in self.palette:
+                        Color(*self.palette[key])
                         Rectangle(pos=(left + c * cell, top - (r + 1) * cell), size=(cell, cell))
 
 
 class AvatarSlot(Surface, Widget):
-    """The square avatar frame of the original app with the placeholder hero inside."""
+    """The square avatar frame of the original app with the pixel hero inside."""
 
     def __init__(self, size: float = 72, **kwargs):
         super().__init__(size_hint=(None, None), size=(dp(size), dp(size)), **kwargs)
         self.init_surface(theme.SURFACE_VARIANT, theme.DIVIDER)
         self._hero = PixelHero()
+        self.set_look = self._hero.set_look
         self.add_widget(self._hero)
         self.bind(pos=self._place, size=self._place)
 
@@ -385,17 +394,23 @@ class QuestButton(Surface, ButtonBehavior, BoxLayout):
 
     def __init__(self, text: str, primary: bool = False, on_release: Callable[[], None] | None = None, **kwargs):
         super().__init__(size_hint_y=None, padding=(dp(16), dp(12)), **kwargs)
-        self.primary = primary
-        self._fill = theme.PRIMARY if primary else theme.SURFACE
-        self._pressed = theme.PRIMARY_PRESSED if primary else theme.SURFACE_VARIANT
-        self.init_surface(self._fill, theme.PRIMARY_LIGHT)
-        self.label = Text(text, theme.BUTTON, theme.TEXT_PRIMARY if primary else theme.PRIMARY_LIGHT, halign="center")
+        self.init_surface(theme.SURFACE, theme.PRIMARY_LIGHT)
+        self.label = Text(text, theme.BUTTON, halign="center")
+        self.set_primary(primary)
         self.add_widget(self.label)
         self.label.bind(height=self._fit)
         self._fit()
         self.bind(state=lambda *_: self.set_surface(fill=self._pressed if self.state == "down" else self._fill))
         if on_release is not None:
             self.bind(on_release=lambda *_: on_release())
+
+    def set_primary(self, primary: bool) -> None:
+        """Show the button filled (True) or outlined."""
+        self.primary = primary
+        self._fill = theme.PRIMARY if primary else theme.SURFACE
+        self._pressed = theme.PRIMARY_PRESSED if primary else theme.SURFACE_VARIANT
+        self.label.color = theme.TEXT_PRIMARY if primary else theme.PRIMARY_LIGHT
+        self.set_surface(fill=self._fill)
 
     @property
     def text(self) -> str:
@@ -492,11 +507,17 @@ class IconButton(ButtonBehavior, BoxLayout):
 # Page layouts
 
 
+def _header_gap() -> float:
+    """The space around a child screen's header. Large text needs that space for the content."""
+    return dp(8) if Metrics.fontscale < 1.5 else dp(4)
+
+
 class TopBar(BoxLayout):
     """A child screen's header: a 48dp Back arrow and the headline title, with an optional line under the title."""
 
     def __init__(self, title_text: str, on_back: Callable[[], None], subtitle: str | None = None, **kwargs):
-        super().__init__(orientation="horizontal", size_hint_y=None, padding=(0, dp(8)), spacing=dp(8), **kwargs)
+        self._gap = _header_gap()
+        super().__init__(orientation="horizontal", size_hint_y=None, padding=(0, self._gap), spacing=dp(8), **kwargs)
         arrow_column = BoxLayout(orientation="vertical", size_hint_x=None, width=dp(48))
         self.back_button = IconButton("back", theme.TEXT_PRIMARY, on_back)
         arrow_column.add_widget(self.back_button)
@@ -518,7 +539,7 @@ class TopBar(BoxLayout):
         self._fit()
 
     def _fit(self, *_args) -> None:
-        self.height = max(dp(48), self._texts.height) + dp(16)
+        self.height = max(dp(48), self._texts.height) + 2 * self._gap
 
 
 def _scroll_body(padding, spacing: float = 16) -> tuple[ScrollView, BoxLayout]:
@@ -548,7 +569,7 @@ def child_page(page_title: str, on_back: Callable[[], None] | None = None,
     root = BoxLayout(orientation="vertical", padding=(dp(16), dp(8), dp(16), 0))
     bar = TopBar(page_title, on_back, subtitle)
     root.add_widget(bar)
-    root.add_widget(spacer(8))
+    root.add_widget(Widget(size_hint_y=None, height=_header_gap()))
     scroll, content = _scroll_body((0, 0, 0, dp(16)))
     root.add_widget(scroll)
     return root, content, bar

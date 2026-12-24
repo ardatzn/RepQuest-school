@@ -16,7 +16,9 @@ from kivy.uix.widget import Widget
 
 from repquest import theme
 from repquest.demo_data import DEMO_PROFILES, WORKOUT_A, demo_exercise, profile_by_id
+from repquest.features import NEW_PROFILE, Summary
 from repquest.routes import WORKOUT_A_SCREEN
+from repquest.team_registry import JUDITH
 from repquest.ui.widgets import (
     QuestButton,
     AvatarSlot,
@@ -40,11 +42,17 @@ from repquest.ui.widgets import (
     title,
 )
 
-# A fresh profile before any feature is built. Duru's XP and level feature, Arda's fitness test and Judith's streak
-# replace these starter values.
-START_LEVEL = 1
-START_XP = 0
-XP_FOR_LEVEL_2 = 100
+
+def xp_bar(summary: Summary) -> XpBar:
+    return XpBar(summary.game_level, summary.xp_into_level, summary.xp_for_next_level)
+
+
+def fitness_level_text(summary: Summary) -> str:
+    return summary.fitness_level.capitalize() if summary.fitness_level else "Not tested yet"
+
+
+def streak_text(days: int) -> str:
+    return f"{days} training {'day' if days == 1 else 'days'} in a row"
 
 
 def _fact(caption_text: str, value: Text) -> BoxLayout:
@@ -80,17 +88,21 @@ class HomeScreen(Screen):
         # 2. Progress card: avatar and game level, XP bar, then the captioned facts and the card footer.
         card = Panel()
         level_row = BoxLayout(size_hint_y=None, height=dp(72), spacing=dp(12))
-        level_row.add_widget(AvatarSlot(72, pos_hint={"center_y": 0.5}))
-        level_text = headline(f"Game level {START_LEVEL}")
+        self.avatar = AvatarSlot(72, pos_hint={"center_y": 0.5})
+        level_row.add_widget(self.avatar)
+        self.level_text = level_text = headline("")
         level_text.color = theme.PROGRESSION
         level_text.pos_hint = {"center_y": 0.5}
         level_row.add_widget(level_text)
         level_text.bind(height=lambda *_: setattr(level_row, "height", max(dp(72), level_text.height)))
         card.add_widget(level_row)
-        card.add_widget(XpBar(START_LEVEL, START_XP, XP_FOR_LEVEL_2))
+        self.xp_box = BoxLayout(orientation="vertical", size_hint_y=None)
+        self.xp_box.bind(minimum_height=self.xp_box.setter("height"))
+        card.add_widget(self.xp_box)
         card.add_widget(Divider())
-        card.add_widget(_fact("FITNESS LEVEL", label("Not tested yet")))
-        card.add_widget(_fact("STREAK", label("0 training days in a row")))
+        self.fitness_text, self.streak_label = label(""), label("")
+        card.add_widget(_fact("FITNESS LEVEL", self.fitness_text))
+        card.add_widget(_fact("STREAK", self.streak_label))
 
         # Footer: the active demo profile and the Avatar Studio link, side by side while they fit.
         profile = BoxLayout(size_hint=(None, None), height=dp(48), spacing=dp(6))
@@ -102,7 +114,7 @@ class HomeScreen(Screen):
         card.add_widget(FlowRow([profile, self.avatar_studio_button]))
         content.add_widget(card)
 
-        # 3. The suggested workout: Workout A, opened as a read-only preview.
+        # 3. The suggested workout: Workout A, to log or to open as a read-only preview.
         workout = Panel(border=theme.PRIMARY_LIGHT)
         workout.add_widget(caption("SUGGESTED WORKOUT", theme.PRIMARY_LIGHT))
         workout.add_widget(title(WORKOUT_A.name))
@@ -111,28 +123,47 @@ class HomeScreen(Screen):
         set_total = sum(item.set_count for item in WORKOUT_A.exercises)
         workout.add_widget(caption(f"{len(WORKOUT_A.exercises)} exercises · {set_total} sets"))
         workout.add_widget(spacer(8))
-        self.preview_button = QuestButton(f"Preview {WORKOUT_A.name}", primary=True,
-                                           on_release=lambda: app.open_screen(WORKOUT_A_SCREEN))
+        self.log_button = QuestButton("Log a workout", primary=True,
+                                      on_release=lambda: app.open_screen(JUDITH.screen_name))
+        workout.add_widget(self.log_button)
+        self.preview_button = QuestButton(f"Preview {WORKOUT_A.name}",
+                                          on_release=lambda: app.open_screen(WORKOUT_A_SCREEN))
         workout.add_widget(self.preview_button)
         content.add_widget(workout)
 
-        # 4. Credit and offline status.
+        # 4. Credit, and the database status when there is a problem.
         self.status = caption("")
         content.add_widget(self.status)
 
         app.bind(active_user_id=self._show_profile, db_status=self._show_status)
         self._show_profile(app, app.active_user_id)
         self._show_status(app, app.db_status)
+        self._show_summary(NEW_PROFILE)
+
+    def on_pre_enter(self, *_args) -> None:
+        self.refresh()
+
+    def refresh(self) -> None:
+        """Show the saved progress of the active profile."""
+        self._show_summary(App.get_running_app().summary())
+
+    def _show_summary(self, summary: Summary) -> None:
+        self.avatar.set_look(summary.look.colors, summary.look.rows)
+        self.level_text.text = f"Game level {summary.game_level}"
+        self.xp_box.clear_widgets()
+        self.xp_box.add_widget(xp_bar(summary))
+        self.fitness_text.text = fitness_level_text(summary)
+        self.streak_label.text = streak_text(summary.streak)
 
     def _show_profile(self, _app, user_id: str) -> None:
         profile = profile_by_id(user_id)
         self.profile_label.text = profile.display_name if profile else "No profile"
+        if self.manager is not None:
+            self.refresh()
 
     def _show_status(self, _app, status: str) -> None:
-        self.status.text = (
-            "RepQuest School by Team Fusion, built on RepQuest by Arda Tözün. "
-            f"Works offline. {status}"
-        )
+        problem = "" if status.startswith("Local database ready") else f" {status}"
+        self.status.text = f"RepQuest School by Team Fusion, built on RepQuest by Arda Tözün. Works offline.{problem}"
 
     def open_profile_picker(self) -> "ProfilePicker":
         picker = ProfilePicker()

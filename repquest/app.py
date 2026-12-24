@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 from contextlib import closing
+from datetime import date
 
 from kivy.app import App
 from kivy.core.window import Window
@@ -12,7 +13,7 @@ from kivy.properties import StringProperty
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.screenmanager import NoTransition, ScreenManager, SlideTransition
 
-from repquest import db, theme
+from repquest import db, features, theme
 from repquest.demo_data import DEMO_PROFILES
 from repquest.navigation import TabStacks
 from repquest.team_registry import screen_classes
@@ -31,6 +32,7 @@ class RepQuestSchoolApp(App):
 
     def build(self):
         Window.clearcolor = theme.BACKGROUND
+        Window.softinput_mode = "below_target"  # The phone keyboard never covers the field being typed in.
         ensure_font()
         self.db_status = self.setup_database()
         self.nav = TabStacks()
@@ -91,6 +93,22 @@ class RepQuestSchoolApp(App):
     def database_path(self) -> str:
         """``$REPQUEST_DB_PATH`` when set, otherwise a file in the app's private data folder."""
         return os.environ.get(db.DB_PATH_ENV) or os.path.join(self.user_data_dir, "repquest_school.db")
+
+    def open_data(self):
+        """``with app.open_data():`` makes every team feature use the app's database, ready with all tables."""
+        return features.open_data(self.database_path())
+
+    def today(self) -> str:
+        """The local day as ``YYYY-MM-DD``."""
+        return date.today().isoformat()
+
+    def summary(self) -> features.Summary:
+        """The saved progress of the active profile, for Home and Hero."""
+        try:
+            return features.read_summary(self.database_path(), self.active_user_id, self.today())
+        except Exception:  # Home must still open; the log has the details.
+            Logger.exception("RepQuestSchool: the progress could not be read")
+            return features.NEW_PROFILE
 
     def setup_database(self) -> str:
         try:

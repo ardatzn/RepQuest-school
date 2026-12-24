@@ -34,7 +34,7 @@ source.exclude_dirs = tests, bin, dist, data, p4a_recipes, .venv, .venv-build, .
 source.exclude_patterns = team/*/test_*.py
 
 # (str) Application versioning (method 1)
-version = 0.1.0
+version = 1.0.0
 
 # (str) Application versioning (method 2)
 # version.regex = __version__ = ['"](.*)['"]
