@@ -10,10 +10,10 @@ A list of exercises with search by name and filters by muscle group.
 
 | File | Purpose |
 |---|---|
-| `assignment.py` | Feature name, your name and the texts your placeholder screen shows. |
-| `screen.py` | Your Kivy screen, `ExerciseLibraryScreen`. Override `build_body` to replace the placeholder. |
-| `exercise_library.py` | Starter functions for the exercise list, search and filters. |
-| `test_exercise_library.py` | Your acceptance test. Remove the `skip` line and make it pass. |
+| `assignment.py` | Feature name, your name and the assignment texts on the screen. |
+| `exercise_library.py` | The 30 exercises, search, filter and adding the library to the database. |
+| `screen.py` | The screen, `ExerciseLibraryScreen`: search, filter, results and assignment. |
+| `test_exercise_library.py` | The acceptance test and detail tests. |
 | `README.md` | This file. |
 
 ## Expected behavior
@@ -22,6 +22,13 @@ A list of exercises with search by name and filters by muscle group.
 - Search by name that ignores upper and lower case.
 - Filters by muscle group: chest, back, legs, shoulders, arms and core.
 - Workout A's exercises keep their IDs: bench_press, dumbbell_row and squat.
+
+## Rules
+
+- The library has five exercises for each of the six muscle groups. Ids, names and muscle groups are the ones of the
+  original RepQuest Android app.
+- The filter uses the main muscle. Search and filter work together.
+- `add_to_database` copies the library to the shared `exercises` tables, so plans and workouts can use every exercise.
 
 ## Acceptance example
 
