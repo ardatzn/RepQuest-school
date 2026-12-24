@@ -38,9 +38,10 @@ MAX_REST = 600
 class SetRow(BoxLayout):
     """One set: its number, the weight, the reps and the tick."""
 
-    def __init__(self, number: int, item: dict, screen: "WorkoutLogScreen", **kwargs):
+    def __init__(self, number: int, item: dict, card: "ExerciseCard", **kwargs):
         super().__init__(size_hint_y=None, height=dp(48), spacing=dp(8), **kwargs)
-        self.item, self.screen = item, screen
+        self.item, self.card, self.screen = item, card, card.screen
+        self._showing = False
         middle = {"center_y": 0.5}
         self.number = Text(str(number), theme.BUTTON, theme.TEXT_SECONDARY, halign="center", size_hint_x=None,
                            width=dp(24), pos_hint=middle)
@@ -54,7 +55,16 @@ class SetRow(BoxLayout):
         self.reps.bind(text=self._typed)
         self._show_done()
 
+    def show_values(self) -> None:
+        """Show numbers that did not come from the keyboard."""
+        self._showing = True
+        self.weight.text, self.reps.text = self.item["weight"], self.item["reps"]
+        self._showing = False
+
     def _typed(self, *_args) -> None:
+        if self._showing:
+            return
+        self.item.pop("filled", None)
         self.item["weight"], self.item["reps"] = self.weight.text, self.reps.text
         if self.item["done"] and drafts.read_set(self.item) is None:
             self.item["done"] = False
@@ -70,9 +80,10 @@ class SetRow(BoxLayout):
         self.item["done"] = not self.item["done"]
         self.weight.focus = self.reps.focus = False
         self._show_done()
-        self.screen.changed()
         if self.item["done"]:
+            self.card.fill_next_set(self.item)
             self.screen.set_done()
+        self.screen.changed()
 
     def _show_done(self) -> None:
         done = self.item["done"]
@@ -110,8 +121,13 @@ class ExerciseCard(Panel):
         self._show_sets()
 
     def _show_sets(self) -> None:
-        self.rows = [SetRow(number, item, self.screen) for number, item in enumerate(self.item["sets"], start=1)]
+        self.rows = [SetRow(number, item, self) for number, item in enumerate(self.item["sets"], start=1)]
         rebuild(self.sets_box, self.rows)
+
+    def fill_next_set(self, done: dict) -> None:
+        drafts.fill_next_set(self.item, done)
+        for line in self.rows:
+            line.show_values()
 
     def add_set(self) -> None:
         drafts.add_set(self.item)

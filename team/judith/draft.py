@@ -48,6 +48,17 @@ def add_set(item: dict) -> dict:
     return new
 
 
+def fill_next_set(item: dict, done: dict) -> None:
+    """Give the set after ``done`` the same numbers when it is still empty, because sets are often repeated.
+
+    The person did not type these numbers. ``filled`` marks them, so ``open_sets`` does not ask about them.
+    """
+    position = next(n for n, other in enumerate(item["sets"]) if other is done)
+    for following in item["sets"][position + 1:position + 2]:
+        if not (following["weight"] or following["reps"]):
+            following["weight"], following["reps"], following["filled"] = done["weight"], done["reps"], True
+
+
 def draft_from_plan(day: str, plan_day: int, items: Iterable[dict], history: list) -> dict:
     """A draft with the exercises of one training day of the plan."""
     draft = new_draft(day, plan_day)
@@ -94,5 +105,6 @@ def done_sets(draft: dict) -> list[dict]:
 
 
 def open_sets(draft: dict) -> list[dict]:
-    """The sets that have usable numbers but are not done."""
-    return [item for exercise in draft["exercises"] for item in exercise["sets"] if not item["done"] and read_set(item)]
+    """The sets that have usable numbers but are not done, without the ones that only repeat the set before."""
+    return [item for exercise in draft["exercises"] for item in exercise["sets"]
+            if not item["done"] and not item.get("filled") and read_set(item)]

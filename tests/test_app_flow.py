@@ -102,6 +102,20 @@ class WorkoutTest(FlowCase):
         for expected in ("Level up!", "Level 2", "New records", "50 kg × 5", "0 / 150 XP to level 3"):
             self.assertIn(expected, text)
 
+    def test_a_ticked_set_fills_the_next_one(self):
+        self.join()
+        self.log().begin(self.TODAY)
+        self.tap(self.log().template_button)
+        log = self.log()
+        rows = log.cards[0].rows
+        rows[0].weight.text, rows[0].reps.text = "42,5", "9"
+        self.tap(rows[0].tick)
+        self.assertEqual([(line.weight.text, line.reps.text) for line in rows], [("42,5", "9"), ("42,5", "9"), ("", "")])
+        self.assertEqual(rows[1].item, {"weight": "42,5", "reps": "9", "done": False, "filled": True})
+        self.assertEqual(rows[2].item, {"weight": "", "reps": "", "done": False})
+        rows[1].reps.text = "8"
+        self.assertEqual(rows[1].item, {"weight": "42,5", "reps": "8", "done": False})
+
     def test_nothing_can_be_saved_without_a_set(self):
         self.join()
         self.log().begin(self.TODAY, exercise_id="squat")

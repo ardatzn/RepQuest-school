@@ -18,7 +18,7 @@ account.
 |---|---|
 | **Today** | Level and character, the days of this week, the streak, the next workout of the plan and the workouts of today |
 | **Training** | The weekly plan with its days, the level test and the exercise library |
-| **Progress** | Charts for XP and weight lifted per week, sets per muscle group, body weight, records, the history calendar and the leaderboard |
+| **Progress** | Charts for the last weeks, strength, muscle groups and body weight, records, the history calendar and the leaderboard |
 | **Character** | The character with its muscle groups, its look, the six stages and the achievements |
 
 - **Workout log:** weight and reps for every set, filled in from the last time, with a rest timer. A workout that is not

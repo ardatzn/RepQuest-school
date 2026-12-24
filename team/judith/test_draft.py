@@ -38,6 +38,15 @@ class DraftTest(unittest.TestCase):
         item = {"exercise_id": "squat", "sets": [{"weight": "60", "reps": "8", "done": True}]}
         self.assertEqual(drafts.add_set(item), {"weight": "60", "reps": "8", "done": False})
 
+    def test_a_done_set_fills_the_next_one_only_when_it_is_empty(self):
+        first, second, third = ({"weight": w, "reps": r, "done": False} for w, r in (("60", "8"), ("", ""), ("", "5")))
+        item = {"exercise_id": "squat", "sets": [first, second, third]}
+        for done in (first, second, third):
+            drafts.fill_next_set(item, done)
+        self.assertEqual((second["weight"], second["reps"]), ("60", "8"))
+        self.assertEqual((third["weight"], third["reps"]), ("", "5"))
+        self.assertEqual(drafts.open_sets({"exercises": [item]}), [first, third])  # Never asks about the filled one.
+
     def test_only_done_sets_with_usable_numbers_count(self):
         draft = drafts.new_draft(DAY)
         draft["exercises"] = [{"exercise_id": "squat", "sets": [
