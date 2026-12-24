@@ -11,7 +11,7 @@ A list of exercises with search by name and filters by muscle group.
 | File | Purpose |
 |---|---|
 | `assignment.py` | Feature name, your name and the task. |
-| `exercise_library.py` | The 30 exercises, search, filter and adding the library to the database. |
+| `exercise_library.py` | The 35 exercises, search, filter and adding the library to the database. |
 | `screen.py` | The screen, `ExerciseLibraryScreen`: search, filter and results, also for choosing exercises. |
 | `test_exercise_library.py` | The acceptance test and detail tests. |
 | `README.md` | This file. |
@@ -25,8 +25,11 @@ A list of exercises with search by name and filters by muscle group.
 
 ## Rules
 
-- The library has five exercises for each of the six muscle groups. Ids, names and muscle groups are the ones of the
-  original RepQuest Android app.
+- The library has at least five exercises for each of the six muscle groups. The first 30 have the ids, names and muscle
+  groups of the original RepQuest Android app. Lunge, Shoulder Press, Triceps Dip, Plank and Crunch are from Ferhat's
+  pull request 6.
+- New exercises go to the end of the list, and an id is never removed or renamed, so saved plans and workouts stay right.
+- The plank is logged like the other exercises. Enter the seconds as reps.
 - The filter uses the main muscle. Search and filter work together.
 - `add_to_database` copies the library to the shared `exercises` tables, so plans and workouts can use every exercise.
 

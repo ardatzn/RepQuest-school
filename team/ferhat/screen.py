@@ -20,6 +20,14 @@ from team.ferhat.assignment import ASSIGNMENT
 ALL = "all"
 
 
+def muscle_text(exercise) -> str:
+    """The main muscle, and then the muscles that help."""
+    text = MUSCLE_GROUPS[exercise.primary_muscle]
+    if exercise.secondary_muscles:
+        text += " · Secondary: " + ", ".join(MUSCLE_GROUPS[m] for m in exercise.secondary_muscles)
+    return text
+
+
 class ExerciseLibraryScreen(StudentScreen):
     assignment = ASSIGNMENT
     page_title = "Exercises"
@@ -43,11 +51,10 @@ class ExerciseLibraryScreen(StudentScreen):
     def _make_rows(self) -> None:
         """Make the rows when the screen opens for the first time, so they do not slow down the start of the app."""
         for exercise in exercise_library.all_exercises():
-            muscles = [MUSCLE_GROUPS[muscle] for muscle in (exercise.primary_muscle, *exercise.secondary_muscles)]
-            mark = Icon("chevron_right", 22)
+            mark, muscles = Icon("chevron_right", 22), muscle_text(exercise)
             item = ListRow(exercise.name, lambda exercise_id=exercise.exercise_id: self.tap(exercise_id),
-                           " · ".join(muscles), trailing=mark)
-            item.mark, item.muscles = mark, " · ".join(muscles)
+                           muscles, trailing=mark)
+            item.mark, item.muscles = mark, muscles
             self.rows[exercise.exercise_id] = item
 
     def show(self, argument: str) -> None:

@@ -8,7 +8,8 @@ Rules from the shared contract:
 - The Workout A exercises in ``repquest.demo_data.WORKOUT_A_EXERCISES`` keep their ids: ``bench_press``, ``dumbbell_row``,
   ``squat``.
 
-The ids, names and muscle groups are the ones of the original RepQuest Android app.
+The first 30 exercises have the ids, names and muscle groups of the original RepQuest Android app. The last five are from
+Ferhat's pull request 6.
 """
 
 from __future__ import annotations
@@ -18,7 +19,9 @@ import sqlite3
 from repquest.contracts import MUSCLE_GROUPS, Exercise
 from repquest.demo_data import WORKOUT_A_EXERCISES
 
-# Workout A first and unchanged, then the rest of each muscle group. Five exercises for every group.
+# Workout A first and unchanged, then the rest of each muscle group. New exercises go to the end: the plans use the order
+# of the database, where an update adds them after the ones that are already there. Never remove or rename an id, because
+# saved plans and workouts refer to it.
 LIBRARY: tuple[Exercise, ...] = (
     *WORKOUT_A_EXERCISES,
     Exercise("push_up", "Push-Up", "chest", ("shoulders", "arms")),
@@ -48,6 +51,11 @@ LIBRARY: tuple[Exercise, ...] = (
     Exercise("weighted_sit_up", "Weighted Sit-Up", "core"),
     Exercise("woodchop", "Woodchop", "core"),
     Exercise("ab_wheel_rollout", "Ab Wheel Rollout", "core"),
+    Exercise("lunge", "Lunge", "legs", ("core",)),
+    Exercise("shoulder_press", "Shoulder Press", "shoulders", ("arms",)),
+    Exercise("triceps_dip", "Triceps Dip", "arms", ("chest", "shoulders")),
+    Exercise("plank", "Plank", "core", ("shoulders",)),
+    Exercise("crunch", "Crunch", "core"),
 )
 
 _BY_ID = {exercise.exercise_id: exercise for exercise in LIBRARY}

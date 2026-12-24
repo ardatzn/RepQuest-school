@@ -6,7 +6,7 @@ RepQuest School is a gym tracker for Android. You log every training day, and ea
 your level and builds your character. Team Fusion develops this school edition for the course AII020 System Analysis &
 Design. It builds on RepQuest, the original fitness app concept and Android project created by Arda Tözün.
 
-## [⬇ Download the app (APK)](https://github.com/ardatzn/RepQuest-school/releases/download/v2.0.0/repquest-school-2.0.0.apk)
+## [⬇ Download the app (APK)](https://github.com/ardatzn/RepQuest-school/releases/download/v2.1.0/repquest-school-2.1.0.apk)
 
 Android 7.0 or newer, ARM64 phones such as the Galaxy A57. Open the file on the phone and allow your browser or file
 manager to install apps when Android asks. The app is called **RepQuest School** and works without internet or an
@@ -24,7 +24,7 @@ account.
 - **Workout log:** weight and reps for every set, filled in from the last time, with a rest timer. A workout that is not
   finished stays saved when the app closes. Earlier days can be logged too, and a finished workout can be changed. An
   empty workout can start from the template Workout A.
-- **Exercise library:** 30 exercises with search and a filter for six muscle groups. Every exercise has its own chart,
+- **Exercise library:** 35 exercises with search and a filter for six muscle groups. Every exercise has its own chart,
   best set and all sessions.
 - **Level test and plan:** four answers give a fitness level and a weekly plan. Every day of the plan can be changed.
 - **XP and levels:** every finished set gives 10 XP, once per workout. Level 2 needs 100 XP, and each next level needs 50
