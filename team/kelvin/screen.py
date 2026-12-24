@@ -1,10 +1,11 @@
 """Kelvin Chukwukelu's screen: Friends and Weekly Leaderboard.
 
-Opened from Progress → Friends & Weekly Leaderboard.
-From top to bottom: the active profile, the friend requests, the leaderboard of the chosen week and the assignment.
+Opened from Progress → Friends & Weekly Leaderboard. Switch the demo profile on Home to accept a request.
 """
 
 from __future__ import annotations
+
+from datetime import date, timedelta
 
 from kivy.app import App
 from kivy.logger import Logger
@@ -13,12 +14,20 @@ from kivy.uix.boxlayout import BoxLayout
 from kivy.utils import escape_markup
 
 from repquest import theme
-from repquest.demo_data import DEMO_PROFILES
-from repquest.ui.forms import ProfileSwitch, assignment_panel, column, rebuild
+from repquest.demo_data import DEMO_PROFILES, profile_by_id
 from repquest.ui.student import StudentScreen
-from repquest.ui.widgets import Panel, QuestButton, body, caption, label
+from repquest.ui.widgets import Panel, QuestButton, body, bullet_list, caption, label
 from team.kelvin import social
 from team.kelvin.assignment import ASSIGNMENT
+from team.mehmet_arif import integration
+
+ERROR = "Something went wrong. Please try again."
+
+
+def _column() -> BoxLayout:
+    box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8))
+    box.bind(minimum_height=box.setter("height"))
+    return box
 
 LOAD_ERROR = "Error: The friends could not be read. Close the app and try again."
 SAVE_ERROR = "Error: The friend request could not be saved. Please try again."
@@ -29,104 +38,86 @@ class FriendsLeaderboardScreen(StudentScreen):
     assignment = ASSIGNMENT
 
     def build_body(self, body_box) -> None:
-        self.week_start = social.week_of(App.get_running_app().today())
-        self.friend_buttons: dict[str, QuestButton] = {}
+        self.week_offset = 0  # 0 is this week, -1 is last week.
+        self.friends_box, self.board_box = _column(), _column()
+        for title, box in (("FRIENDS", self.friends_box), ("WEEKLY LEADERBOARD", self.board_box)):
+            panel = Panel()
+            panel.add_widget(caption(title))
+            panel.add_widget(box)
+            body_box.add_widget(panel)
 
-        self.friend_box = column(spacing=8)
-        friends = Panel()
-        friends.add_widget(caption("FRIENDS"))
-        friends.add_widget(self.friend_box)
-
-        self.week_text = body("", theme.TEXT_PRIMARY)
-        self.previous_button = QuestButton("Previous", on_release=lambda: self.move_week(-1))
-        self.next_button = QuestButton("Next", on_release=lambda: self.move_week(1))
-        week_buttons = BoxLayout(size_hint_y=None, spacing=dp(8))
-        week_buttons.bind(minimum_height=week_buttons.setter("height"))
-        week_buttons.add_widget(self.previous_button)
-        week_buttons.add_widget(self.next_button)
-        self.board_box = column(spacing=8)
-        board = Panel()
-        for widget in (caption("WEEKLY LEADERBOARD"), self.week_text, self.board_box, week_buttons):
-            board.add_widget(widget)
-
-        for widget in (column(caption("PROFILE"), ProfileSwitch()), friends, board, assignment_panel(self.assignment)):
-            body_box.add_widget(widget)
+        item = self.assignment
+        about = Panel()
+        for widget in (
+            caption("ASSIGNMENT"), body(item.summary, theme.TEXT_PRIMARY), bullet_list(item.will_build),
+            caption("ACCEPTANCE EXAMPLE"), body(item.acceptance_example),
+            caption("FOLDER"), label(f"{item.folder}/"),
+        ):
+            about.add_widget(widget)
+        body_box.add_widget(about)
 
     def on_pre_enter(self, *args) -> None:
-        self.week_start = social.week_of(App.get_running_app().today())  # Always open with the current week.
-        super().on_pre_enter(*args)
-
-    # Actions ---------------------------------------------------------------------------------------------------------
-
-    def move_week(self, weeks: int) -> None:
-        self.week_start = social.move_week(self.week_start, weeks)
+        self.week_offset = 0
         self.refresh()
 
-    def send_or_accept(self, other_id: str, status: str) -> None:
-        app = App.get_running_app()
-        try:
-            with app.open_data():
-                if status == social.NONE:
-                    social.send_friend_request(app.active_user_id, other_id)
-                else:
-                    social.accept_friend_request(app.active_user_id, other_id)
-        except Exception:
-            Logger.exception("FriendsLeaderboard: the friend request could not be saved")
-            rebuild(self.friend_box, [label(SAVE_ERROR, theme.WARNING)])
-            return
-        self.refresh()
-
-    # Content ---------------------------------------------------------------------------------------------------------
+    def _database(self):
+        return integration.use_database(App.get_running_app().database_path())
 
     def refresh(self) -> None:
-        app = App.get_running_app()
-        user_id = app.active_user_id
-        others = [profile for profile in DEMO_PROFILES if profile.user_id != user_id]
+        self.friends_box.clear_widgets()
+        self.board_box.clear_widgets()
         try:
-            with app.open_data():
-                states = {profile.user_id: social.friendship_status(user_id, profile.user_id) for profile in others}
-                board = social.weekly_leaderboard(user_id, self.week_start)
+            with self._database():
+                integration.prepare_database()
+                self._show_friends()
+                self._show_board()
         except Exception:  # The app must stay open; the log has the details.
-            Logger.exception("FriendsLeaderboard: the friends could not be read")
-            rebuild(self.friend_box, [label(LOAD_ERROR, theme.WARNING)])
-            rebuild(self.board_box, [])
-            return
+            Logger.exception("Friends: could not load")
+            self.friends_box.add_widget(label(ERROR, theme.WARNING))
 
-        self.friend_buttons = {}
-        friend_lines = []
-        for profile in others:
-            friend_lines += self._friend_lines(profile, states[profile.user_id])
-        rebuild(self.friend_box, friend_lines)
+    def _show_friends(self) -> None:
+        me = App.get_running_app().active_user_id
+        box = self.friends_box
+        box.add_widget(label(f"You are {escape_markup(profile_by_id(me).display_name)}", theme.TEXT_PRIMARY))
+        for other in DEMO_PROFILES:
+            if other.user_id == me:
+                continue
+            name = escape_markup(other.display_name)
+            state = social.friendship_state(me, other.user_id)
+            if state == "friends":
+                box.add_widget(label(f"{name}: friends", theme.SUCCESS))
+            elif state == "sent":
+                box.add_widget(label(f"Request sent to {name}. Switch to that profile on Home to accept it."))
+            elif state == "received":
+                box.add_widget(label(f"{name} sent you a friend request."))
+                box.add_widget(QuestButton("Accept request", primary=True,
+                                           on_release=lambda o=other.user_id: self._act(social.accept_friend_request, me, o)))
+            else:
+                box.add_widget(QuestButton(f"Add {other.display_name}", primary=True,
+                                           on_release=lambda o=other.user_id: self._act(social.send_friend_request, me, o)))
 
-        this_week = social.week_of(app.today())
-        self.week_text.text = f"Week of Monday {self.week_start}" + (" (this week)" if self.week_start == this_week else "")
-        rows = [self._board_row(row, row["user_id"] == user_id) for row in board]
-        if len(board) == 1:
-            rows.append(label(NO_FRIENDS))
-        rebuild(self.board_box, rows)
+    def _show_board(self) -> None:
+        me = App.get_running_app().active_user_id
+        monday = date.fromisoformat(social.week_start_of(date.today())) + timedelta(weeks=self.week_offset)
+        sunday = monday + timedelta(days=6)
+        box = self.board_box
+        box.add_widget(label(f"{monday:%d %b} to {sunday:%d %b %Y}", theme.TEXT_PRIMARY))
+        for rank, row in enumerate(social.weekly_leaderboard(me, monday.isoformat()), start=1):
+            you = " (you)" if row["user_id"] == me else ""
+            box.add_widget(label(f"{rank}. {escape_markup(row['display_name'])}{you}: {row['week_xp']} XP",
+                                 theme.TEXT_PRIMARY))
+        box.add_widget(QuestButton("Previous week", on_release=lambda: self.change_week(-1)))
+        if self.week_offset < 0:
+            box.add_widget(QuestButton("Next week", on_release=lambda: self.change_week(1)))
 
-    def _friend_lines(self, profile, status: str) -> list:
-        name = profile.display_name
-        text = {
-            social.NONE: f"You and {name} are not friends yet.",
-            social.SENT: f"Request sent. Choose {name} above to accept it.",
-            social.RECEIVED: f"{name} sent you a friend request.",
-            social.FRIENDS: f"You and {name} are friends.",
-        }[status]
-        lines = [label(text, theme.SUCCESS if status == social.FRIENDS else theme.TEXT_PRIMARY)]
-        if status in (social.NONE, social.RECEIVED):
-            action = "Send friend request" if status == social.NONE else "Accept friend request"
-            button = QuestButton(action, primary=True,
-                                 on_release=lambda: self.send_or_accept(profile.user_id, status))
-            self.friend_buttons[profile.user_id] = button
-            lines.append(button)
-        return lines
+    def _act(self, action, me: str, other: str) -> None:
+        try:
+            with self._database():
+                action(me, other)
+        except Exception:  # For example a second tap. refresh() shows the real state.
+            Logger.exception("Friends: action failed")
+        self.refresh()
 
-    @staticmethod
-    def _board_row(row: dict, is_me: bool) -> BoxLayout:
-        name = f"{row['rank']}. {escape_markup(row['display_name'])}" + (" · You" if is_me else "")
-        line = BoxLayout(size_hint_y=None, spacing=dp(8))
-        line.bind(minimum_height=line.setter("height"))
-        line.add_widget(label(name, theme.PRIMARY_LIGHT if is_me else theme.TEXT_PRIMARY, pos_hint={"top": 1}))
-        line.add_widget(label(f"{row['week_xp']} XP", theme.PROGRESSION, wrap=False, pos_hint={"top": 1}))
-        return line
+    def change_week(self, step: int) -> None:
+        self.week_offset = min(0, self.week_offset + step)
+        self.refresh()
