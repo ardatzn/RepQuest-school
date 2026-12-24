@@ -1,24 +1,33 @@
-"""Exercise library, search and filtering. Owner: Ferhat Altunel.
-
-Expected behavior and the acceptance example: see README.md in this folder.
-
-Rules from the shared contract:
-- Every exercise has a permanent ``exercise_id`` matching ``repquest.contracts.EXERCISE_ID_PATTERN``.
-- Muscle group filters use the ids in ``repquest.contracts.MUSCLE_GROUPS``.
-- The Workout A exercises in ``repquest.demo_data.WORKOUT_A_EXERCISES`` keep their ids: ``bench_press``, ``dumbbell_row``,
-  ``squat``.
-
-The functions below are a suggested starting point. You may change them in your pull request.
-"""
+"""Exercise library, search and filtering. Owner: Ferhat Altunel."""
 
 from __future__ import annotations
 
+from repquest.contracts import Exercise
+from repquest.demo_data import WORKOUT_A_EXERCISES
+
+_EXERCISES: tuple[Exercise, ...] = WORKOUT_A_EXERCISES + (
+    Exercise("push_up", "Push-Up", "chest", ("arms", "shoulders", "core")),
+    Exercise("incline_dumbbell_press", "Incline Dumbbell Press", "chest", ("shoulders", "arms")),
+    Exercise("pull_up", "Pull-Up", "back", ("arms",)),
+    Exercise("lat_pulldown", "Lat Pulldown", "back", ("arms",)),
+    Exercise("lunge", "Lunge", "legs", ("core",)),
+    Exercise("romanian_deadlift", "Romanian Deadlift", "legs", ("back",)),
+    Exercise("shoulder_press", "Shoulder Press", "shoulders", ("arms",)),
+    Exercise("lateral_raise", "Lateral Raise", "shoulders"),
+    Exercise("biceps_curl", "Biceps Curl", "arms"),
+    Exercise("triceps_dip", "Triceps Dip", "arms", ("chest", "shoulders")),
+    Exercise("plank", "Plank", "core", ("shoulders",)),
+    Exercise("crunch", "Crunch", "core"),
+)
+
 
 def all_exercises() -> list:
-    """Return every library exercise as ``repquest.contracts.Exercise`` values."""
-    raise NotImplementedError("Ferhat Altunel: exercise library not built yet")
+    """Return every library exercise."""
+    return list(_EXERCISES)
 
 
 def search_exercises(query: str = "", muscle_group: str | None = None) -> list:
-    """Return exercises whose name contains ``query`` (case-insensitive), optionally only one muscle group."""
-    raise NotImplementedError("Ferhat Altunel: search and filters not built yet")
+    """Return exercises whose name contains ``query``, optionally filtered by primary muscle group."""
+    query = query.strip().casefold()
+    return [e for e in _EXERCISES
+            if query in e.name.casefold() and muscle_group in (None, e.primary_muscle)]
