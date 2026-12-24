@@ -7,6 +7,7 @@ from contextlib import closing
 from datetime import date
 
 from kivy.app import App
+from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.logger import Logger
 from kivy.properties import StringProperty
@@ -46,6 +47,16 @@ class RepQuestSchoolApp(App):
         Window.bind(on_keyboard=self._on_keyboard)
         self._show(None)
         return root
+
+    def on_resume(self) -> None:
+        """Draw again after another app was open. Android gives a new, empty surface, and Kivy draws only on changes."""
+        # The first frame after a pause can be lost. Kivy's clock stood still during the pause, so delays are only
+        # correct when they are counted from the first tick after it.
+        Clock.schedule_once(self._draw_again)
+
+    def _draw_again(self, _dt: float) -> None:
+        for delay in (0, 0.1, 0.3, 1):
+            Clock.schedule_once(lambda _dt: Window.canvas.ask_update(), delay)
 
     # Navigation -----------------------------------------------------------------------------------------------------
 

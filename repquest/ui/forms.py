@@ -20,7 +20,7 @@ from repquest.ui.widgets import Panel, QuestButton, Text, body, bullet_list, cap
 
 def column(*widgets: Widget, spacing: float = 4) -> BoxLayout:
     """A column that grows to fit its widgets."""
-    box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(spacing))
+    box = BoxLayout(orientation="vertical", size_hint_y=None, height=0, spacing=dp(spacing))
     box.bind(minimum_height=box.setter("height"))
     for widget in widgets:
         box.add_widget(widget)

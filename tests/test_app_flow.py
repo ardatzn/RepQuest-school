@@ -20,6 +20,7 @@ if HAS_DISPLAY:
 
     from kivy.clock import Clock
     from kivy.metrics import Metrics, dp
+    from kivy.uix.label import Label
     from kivy.uix.textinput import TextInput
 
     from repquest import db, features
@@ -176,6 +177,23 @@ class AppFlowTest(unittest.TestCase):
         self.tap(screen.finish_button)
         self.assertIn("Workout saved · +10 XP", texts_of(screen))
 
+    def test_empty_workout_leaves_no_gap(self):
+        screen = self.open(JUDITH)
+        settle(screen)
+        self.assertEqual(screen.pending_box.height, 0)
+
+    def test_app_draws_again_after_another_app(self):
+        draws = []
+        with mock.patch("repquest.app.Window") as window:
+            window.canvas.ask_update.side_effect = lambda: draws.append(time.monotonic())
+            time.sleep(1.2)  # A pause: the clock stands still, and the delays must not be counted from before it.
+            self.app.on_resume()
+            end = time.monotonic() + 1.3
+            while time.monotonic() < end:
+                Clock.tick()
+        self.assertEqual(len(draws), 4)
+        self.assertGreater(draws[-1] - draws[0], 0.8)
+
     def test_changing_the_profile_starts_an_empty_workout(self):
         screen = self.open(JUDITH)
         screen.weight.text, screen.reps.text = "40", "8"
@@ -229,6 +247,10 @@ class AppFlowTest(unittest.TestCase):
                         self.assertLessEqual(text.right, dp(320), text.text)
                     for field in (w for w in screen.walk(restrict=True) if isinstance(w, TextInput)):
                         self.assertGreaterEqual(field.height, field.line_height)
+                        hint = Label(text=field.hint_text, font_name=field.font_name, font_size=field.font_size)
+                        hint.texture_update()
+                        if scale == 1.0:
+                            self.assertLessEqual(hint.texture_size[0], field.width - dp(24), field.hint_text)
 
 
 @unittest.skipUnless(HAS_DISPLAY, "repquest.features is tested together with the app")

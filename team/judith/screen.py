@@ -55,8 +55,8 @@ class WorkoutLogScreen(StudentScreen):
         card = Panel()
         card.add_widget(caption("LOG A WORKOUT"))
         self.exercise = DropList(list(self.exercise_ids))
-        self.weight = FormField("0 for body weight", input_filter="float")
-        self.reps = FormField("Number", input_filter="int")
+        self.weight = FormField("0 or more", input_filter="float", input_type="number")
+        self.reps = FormField("Number", input_filter="int", input_type="number")
         numbers = BoxLayout(size_hint_y=None, spacing=dp(8))
         numbers.bind(minimum_height=numbers.setter("height"))
         for name, field in (("WEIGHT (KG)", self.weight), ("REPS", self.reps)):
@@ -67,8 +67,8 @@ class WorkoutLogScreen(StudentScreen):
         self.finish_button = QuestButton("Finish workout", primary=True, on_release=self._finish)
         self.message = message_label()
         self.pending_box = column()
-        for widget in (ProfileSwitch(), column(caption("EXERCISE · TAP TO CHOOSE"), self.exercise), numbers, self.add_button, self.message, self.pending_box,
-                       self.finish_button):
+        for widget in (ProfileSwitch(), column(caption("EXERCISE · TAP TO CHOOSE"), self.exercise), numbers,
+                       self.add_button, self.message, self.pending_box, self.finish_button):
             card.add_widget(widget)
 
         streak = Panel()

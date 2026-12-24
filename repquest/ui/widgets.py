@@ -566,11 +566,13 @@ def child_page(page_title: str, on_back: Callable[[], None] | None = None,
     if on_back is None:
         def on_back() -> None:
             App.get_running_app().go_back()
-    root = BoxLayout(orientation="vertical", padding=(dp(16), dp(8), dp(16), 0))
+    # The right margin belongs to the parts, so that the scroll bar runs along the screen edge and covers no content.
+    root = BoxLayout(orientation="vertical", padding=(dp(16), dp(8), 0, 0))
     bar = TopBar(page_title, on_back, subtitle)
+    bar.padding[2] = dp(16)
     root.add_widget(bar)
     root.add_widget(Widget(size_hint_y=None, height=_header_gap()))
-    scroll, content = _scroll_body((0, 0, 0, dp(16)))
+    scroll, content = _scroll_body((0, 0, dp(16), dp(16)))
     root.add_widget(scroll)
     return root, content, bar
 
