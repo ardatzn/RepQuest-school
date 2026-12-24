@@ -242,6 +242,8 @@ class DatabaseScreenTest(unittest.TestCase):
                 screen = screen_module.DatabaseIntegrationScreen(name=f"small_{scale}", size=size)
                 pump(0.2)
                 content = screen.run_button.parent.parent
+                for _ in range(12):  # On a slow run, the time above is too short to finish the layout.
+                    Clock.tick()
                 self.assertLessEqual(content.top - screen.run_button.y, content.parent.height)
 
 
