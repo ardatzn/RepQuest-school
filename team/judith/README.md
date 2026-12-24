@@ -11,9 +11,9 @@ Log a workout set by set, keep a history of finished workouts and count the trai
 | File | Purpose |
 |---|---|
 | `assignment.py` | Feature name, your name and the texts your placeholder screen shows. |
-| `screen.py` | Your Kivy screen, `WorkoutLogScreen`. Override `build_body` to replace the placeholder. |
-| `workout_logger.py` | Starter functions for logging, history and the streak. |
-| `test_workout_logger.py` | Your acceptance test. Remove the `skip` line and make it pass. |
+| `screen.py` | The screen, `WorkoutLogScreen`: log sets, streak, history and assignment. |
+| `workout_logger.py` | Saving a finished workout, history and the streak. |
+| `test_workout_logger.py` | The acceptance test. |
 | `README.md` | This file. |
 
 ## Expected behavior
