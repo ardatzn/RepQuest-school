@@ -1,8 +1,10 @@
+<!-- WHAT THIS FILE IS: it explains the database and the flow in simple words, without code. It was written on 22 December 2026. -->
 # The database in plain words
 
 This guide is for someone who presents the project without writing code. It covers the tables and the flow that connects
 the team's features.
 
+<!-- What a database is, and why we use IDs. -->
 ## The idea
 
 A database is a set of tables, like sheets in a workbook. Each row is one thing, such as one person or one finished
@@ -11,6 +13,7 @@ workout. RepQuest School keeps everything in one SQLite file on the phone, so it
 Every row has an ID. Other tables use that ID to point to the row instead of copying its details. For example, a
 workout stores `demo_deniz`, and the name "Deniz (demo)" is kept only in the profiles table.
 
+<!-- All 11 tables. The code of these tables is in schema.py. -->
 ## The 11 tables
 
 | Table | One row is | Example |
@@ -30,11 +33,13 @@ workout stores `demo_deniz`, and the name "Deniz (demo)" is kept only in the pro
 The rows in the examples show the format. A new database contains only the two demo profiles, the three exercises of
 Workout A and the Workout A template. Workouts, XP and friendships start empty.
 
+<!-- The difference between workout_templates (the plan) and workouts (what somebody really did). -->
 ## A template is not a workout
 
 Workout A is like a recipe. Finishing it is like cooking the meal: the recipe stays the same, and each meal is a new
 event. So every finished workout gets its own new `workout_id`, even when the same template is used twice in one day.
 
+<!-- The rules of the tables. In schema.py they are PRIMARY KEY, FOREIGN KEY, CHECK and UNIQUE. -->
 ## What the database refuses
 
 These rules are part of the tables, so a mistake in any screen cannot save a wrong row.
@@ -46,15 +51,18 @@ These rules are part of the tables, so a mistake in any screen cannot save a wro
   themselves.
 - **Deleting a person who has saved records.** Their history stays safe.
 
+<!-- Why there is no table for total XP or for the leaderboard. -->
 ## What is calculated instead of saved
 
 Total XP, game level, avatar stage, streak and the weekly leaderboard have no table. They can be worked out from the
 saved workouts and XP. Saving them as well could leave two numbers that disagree.
 
+<!-- This is "CREATE TABLE IF NOT EXISTS" and "ON CONFLICT DO NOTHING" in schema.py. -->
 ## Safe to run again
 
 The setup creates only what is missing. Running it again does not add duplicates and does not change saved data.
 
+<!-- Rules that the Python code must check, because a table cannot do it. -->
 ## What the tables cannot check alone
 
 - A workout without any sets. The code that finishes a workout must save the workout and its sets together.
@@ -64,6 +72,7 @@ The setup creates only what is missing. Running it again does not add duplicates
 
 The setup also does not change the columns of a table that already exists.
 
+<!-- The order of the steps. The code of the flow is in integration.py. -->
 ## The flow
 
 | Step | What happens | Feature owner | Tables used |
@@ -84,6 +93,7 @@ the same leaderboard for the week of Monday 2026-12-21: 90 XP each. Asking for X
 **Saved together** means all or nothing. If one set is wrong, the workout is not saved either, so history never shows
 half a workout.
 
+<!-- This part describes 22 December 2026. In version 2.0.0 all 13 team functions are ready, so no stand-in is used. -->
 ## Temporary parts
 
 On 2026-12-22 none of the teammates' features was ready. The flow therefore uses simple stand-ins from
@@ -102,6 +112,7 @@ exercise search.
 
 The demo flow always uses a new, separate database file, so it cannot change saved data.
 
+<!-- In version 2.0.0 the screen opens from Settings: tap Version five times. The code is in screen.py. -->
 ## The screen
 
 Open **Training**, then **Database & Integration**. From top to bottom:
@@ -117,11 +128,13 @@ Open **Training**, then **Database & Integration**. From top to bottom:
 The tables are created when this screen is opened for the first time. If something fails, the screen shows a short error
 message and the app stays open.
 
+<!-- Why a workout has a day and also an exact time. -->
 ## Two times in one workout
 
 - `training_date` is the local day. It decides the streak and appears in history.
 - `finished_at` is the exact UTC time. It is used only to put two workouts of the same day in the right order.
 
+<!-- This list is from 22 December 2026. Version 2.0.0 uses both ideas. -->
 ## Not confirmed by the team yet
 
 - The fitness level and the weekly plan have their own tables. `day_number` means the first, second or third training

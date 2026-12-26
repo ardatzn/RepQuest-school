@@ -4,7 +4,10 @@ They create a Kivy window, so they are skipped on a machine without a display, l
 a temporary data folder, never the real one of this computer.
 """
 
+# WHAT THIS FILE DOES: it tests my screen (screen.py). There are 12 tests.
+# It opens a real Kivy window, taps the button by code and reads the texts on the screen.
 import os
+# sys = which computer is this, time = waiting, unittest = test tools, mock = fake functions.
 import sys
 import tempfile
 import time
@@ -13,13 +16,17 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
+# Is there a display? Windows and Mac always have one. A server often has none, and then the tests are skipped.
 HAS_DISPLAY = sys.platform in ("win32", "darwin") or bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
 
+# Load Kivy only if there is a display. Without this check, the file would fail on a server.
 if HAS_DISPLAY:
+    # Quiet settings for Kivy, and a temporary folder for its files.
     os.environ.setdefault("KIVY_NO_ARGS", "1")
     os.environ.setdefault("KIVY_NO_CONSOLELOG", "1")
     os.environ.setdefault("KIVY_HOME", tempfile.mkdtemp(prefix="kivy-home-"))
 
+    # Kivy tools, then the shared app and texts, then my own files.
     from kivy.clock import Clock
     from kivy.metrics import Metrics, dp
 
@@ -31,10 +38,12 @@ if HAS_DISPLAY:
     from team.mehmet_arif.assignment import ASSIGNMENT
 
 
+# A fake function that looks like an unfinished starter function.
 def unfinished(*args):
     raise NotImplementedError("not built yet")
 
 
+# Kivy works with a clock. In a test we must move the clock ourselves, for some seconds.
 def pump(seconds):
     """Let the Kivy clock run, so scheduled work and layout happen."""
     end = time.monotonic() + seconds
@@ -42,12 +51,15 @@ def pump(seconds):
         Clock.tick()
 
 
+# Skip all tests of this class if there is no display.
 @unittest.skipUnless(HAS_DISPLAY, "needs a desktop display for the Kivy window")
 class DatabaseScreenTest(unittest.TestCase):
+    # Before every test: a temporary folder, unfinished team functions and a new app.
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.folder = Path(tmp.name)
+        # Remember the settings of the program and put them back after the test.
         environment = mock.patch.dict(os.environ)
         environment.start()
         self.addCleanup(environment.stop)
@@ -58,26 +70,32 @@ class DatabaseScreenTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
+        # The same app, but it saves its data in our temporary folder.
         class TemporaryDataApp(RepQuestSchoolApp):
             user_data_dir = tmp.name
 
+        # Build the app without starting it, and keep my screen and the path of the database.
         self.app = TemporaryDataApp()
         self.app.root = self.app.build()
         self.screen = self.app.manager.get_screen(ASSIGNMENT.screen_name)
         self.database = Path(self.app.database_path())
 
+    # Helper: go to the home screen, then open my screen.
     def open_screen(self):
         self.app.go_home()
         self.app.open_screen(ASSIGNMENT.screen_name)
 
+    # Helper: collect all texts of the screen.
     def lines(self, widget=None):
         """The text lines from top to bottom."""
         found = [w for w in (widget or self.screen).walk(restrict=True) if isinstance(w, Text)]
         return [w.text for w in found]
 
+    # Helper: tap the demo button.
     def tap(self):
         self.screen.run_button.dispatch("on_release")
 
+    # Helper: tap the button and wait until the demo is finished.
     def run_demo(self):
         self.tap()
         self.wait_for_button()
@@ -85,11 +103,13 @@ class DatabaseScreenTest(unittest.TestCase):
     def wait_for_button(self, screen=None):
         """Wait until the demo is finished and the button can be used again."""
         button = (screen or self.screen).run_button
+        # Wait for 10 seconds at most. Then the test fails.
         end = time.monotonic() + 10
         while button.text != screen_module.RUN_TEXT:
             self.assertLess(time.monotonic(), end, "the demo did not finish")
             pump(0.02)
 
+    # Helper: read all rows of all tables.
     def saved_rows(self):
         with closing(db.connect(self.database)) as conn:
             return {table: [tuple(row) for row in conn.execute(f"SELECT * FROM {table}")]
@@ -97,6 +117,7 @@ class DatabaseScreenTest(unittest.TestCase):
 
     # Content ---------------------------------------------------------------------------------------------------------
 
+    # The four parts must be in the correct order, with the demo on top.
     def test_sections_are_in_order_with_the_demo_first(self):
         self.open_screen()
         lines = self.lines()
@@ -104,12 +125,14 @@ class DatabaseScreenTest(unittest.TestCase):
         self.assertEqual(positions, sorted(positions))
         self.assertNotIn("NOT BUILT YET", lines)
 
+    # My tables are created when my screen opens, not when the app window is built.
     def test_tables_are_created_when_the_screen_opens_not_at_start(self):
         self.assertEqual(self.database.parent, self.folder)
         self.assertEqual(set(self.saved_rows()), {"schema_meta"})
         self.open_screen()
         self.assertEqual(set(self.saved_rows()), {*schema.TABLES, "schema_meta"})
 
+    # The screen shows the 11 tables. After a new workout, the numbers must change.
     def test_table_counts_are_shown_and_refreshed(self):
         self.open_screen()
         lines = self.lines(self.screen.database_box)
@@ -124,6 +147,7 @@ class DatabaseScreenTest(unittest.TestCase):
             self.assertIn(expected, lines)
         self.assertEqual(len(lines), 12)
 
+    # Each feature shows its owner and its state as a word. Here all functions are unfinished: 8 temporary, 5 not ready.
     def test_every_feature_shows_its_owner_and_state_as_text(self):
         self.open_screen()
         lines = self.lines(self.screen.features_box)
@@ -136,6 +160,7 @@ class DatabaseScreenTest(unittest.TestCase):
 
     # Demo ------------------------------------------------------------------------------------------------------------
 
+    # The demo result must be directly under the button: 9 sets and 90 XP for each person.
     def test_demo_result_is_shown_directly_under_the_button(self):
         self.open_screen()
         self.assertEqual(self.lines(self.screen.demo_box), [screen_module.DEMO_INFO])
@@ -151,6 +176,7 @@ class DatabaseScreenTest(unittest.TestCase):
         # Kivy keeps children in reverse order: index 0 is the last one added.
         self.assertEqual(panel.children.index(self.screen.demo_box), panel.children.index(self.screen.run_button) - 1)
 
+    # The demo must not change the real database and must not leave files.
     def test_demo_does_not_change_the_real_database(self):
         self.open_screen()
         with integration.use_database(self.database):
@@ -161,6 +187,7 @@ class DatabaseScreenTest(unittest.TestCase):
         self.assertEqual(self.saved_rows(), rows)
         self.assertEqual(sorted(self.folder.iterdir()), files)
 
+    # Many taps must start only one demo.
     def test_extra_taps_do_not_start_a_second_demo(self):
         self.open_screen()
 
@@ -168,6 +195,7 @@ class DatabaseScreenTest(unittest.TestCase):
             self.tap()  # A tap while the demo is running.
             return real_demo(*args)
 
+        # Keep the real function, and use a fake one that taps the button again while the demo runs.
         real_demo = integration.run_temporary_demo
         with mock.patch.object(integration, "run_temporary_demo", side_effect=demo_with_tap) as demo:
             self.tap()
@@ -179,27 +207,32 @@ class DatabaseScreenTest(unittest.TestCase):
             self.wait_for_button()
             pump(screen_module.START_DELAY * 2)  # A second demo would start in this time.
             self.assertEqual(demo.call_count, 1)
+            # After the demo is finished, a new tap must work again.
             self.tap()
             self.wait_for_button()
             self.assertEqual(demo.call_count, 2)
 
     # Errors ----------------------------------------------------------------------------------------------------------
 
+    # If the database has a problem, the screen shows a message and the other parts still work.
     def test_database_error_is_shown_and_the_rest_still_works(self):
         with mock.patch.object(integration, "prepare_database", side_effect=OSError("[disk] problem")):
             self.open_screen()
         self.assertEqual(self.app.current_screen, ASSIGNMENT.screen_name)
         self.assertEqual(self.lines(self.screen.database_box), [f"Error: {screen_module.DATABASE_ERROR}"])
         self.assertIn("Arda Tözün", self.lines(self.screen.features_box))
+        # The next time the screen opens, everything works again.
         self.open_screen()
         self.assertIn("Ready · 11 tables", self.lines(self.screen.database_box))
 
+    # If the feature list has a problem, the database part still works.
     def test_feature_status_error_is_shown(self):
         with mock.patch.object(integration, "feature_status", side_effect=ImportError("broken module")):
             self.open_screen()
         self.assertEqual(self.lines(self.screen.features_box), [f"Error: {screen_module.FEATURES_ERROR}"])
         self.assertIn("Ready · 11 tables", self.lines(self.screen.database_box))
 
+    # If the demo fails, the screen shows a message. After that, the button must work again.
     def test_demo_error_is_shown_and_the_button_works_again(self):
         self.open_screen()
         files = sorted(self.folder.iterdir())
@@ -212,6 +245,7 @@ class DatabaseScreenTest(unittest.TestCase):
 
     # Layout ----------------------------------------------------------------------------------------------------------
 
+    # All texts must fit on a narrow phone, also with very large text.
     def test_narrow_screen_and_large_text_fit(self):
         old_scale = Metrics.fontscale
         self.addCleanup(setattr, Metrics, "fontscale", old_scale)
@@ -223,6 +257,7 @@ class DatabaseScreenTest(unittest.TestCase):
                 screen.run_button.dispatch("on_release")
                 self.wait_for_button(screen)
                 pump(0.1)
+                # Check every text: it must not be wider or higher than its own box.
                 texts = [w for w in screen.walk(restrict=True) if isinstance(w, Text)]
                 self.assertGreater(len(texts), 40)
                 for text in texts:
@@ -231,6 +266,7 @@ class DatabaseScreenTest(unittest.TestCase):
                                          text.text)
                     self.assertLessEqual(text.width, dp(320 - 32), text.text)
 
+    # The user must see the demo button on a small phone without scrolling.
     def test_button_is_visible_without_scrolling_on_a_small_phone(self):
         old_scale = Metrics.fontscale
         self.addCleanup(setattr, Metrics, "fontscale", old_scale)
@@ -247,5 +283,6 @@ class DatabaseScreenTest(unittest.TestCase):
                 self.assertLessEqual(content.top - screen.run_button.y, content.parent.height)
 
 
+# This lets us run the file directly.
 if __name__ == "__main__":
     unittest.main()
