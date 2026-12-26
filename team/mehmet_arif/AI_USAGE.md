@@ -1,3 +1,4 @@
+<!-- WHAT THIS FILE IS: an honest record of how AI helped with my part, step by step. -->
 # AI usage: Database and Integration
 
 This file records what was asked, what the AI produced and what was checked. Two AI tools were used:
@@ -5,6 +6,7 @@ This file records what was asked, what the AI produced and what was checked. Two
 - **Claude Code** (Claude Opus 5.6), in the code editor: planned and wrote the files and ran the tests.
 - **Claude chat**, a separate conversation: helped to study the project, prepare the prompts and review the results.
 
+<!-- Step 1 made schema.py and test_schema.py. -->
 ## Step 1: database tables (2026-12-22)
 
 ### What I asked
@@ -53,6 +55,7 @@ Claude chat:
 - I read `EXPLAINED.md`.
 - I worked through the rule "one workout gives XP once" with examples in Claude chat.
 
+<!-- Step 2 made integration.py, temporary_features.py and their tests. -->
 ## Step 2: integration flow (2026-12-22)
 
 ### What I asked
@@ -92,6 +95,7 @@ Claude Code:
 - I limited the scope to my own task.
 - I went through the flow, the temporary parts and the "all or nothing" rule with Claude chat.
 
+<!-- Step 3 made screen.py and test_screen.py. -->
 ## Step 3: Database & Integration screen (2026-12-22)
 
 ### What I asked

@@ -1,3 +1,4 @@
+<!-- WHAT THIS FILE IS: the front page of my folder. GitHub shows it when somebody opens the folder. -->
 # Database and Integration
 
 **Student:** Mehmet Arif Yörük
@@ -6,6 +7,7 @@
 
 Design the SQLite tables and connect every team feature into one working app.
 
+<!-- This table lists every file of my folder and what it is for. -->
 ## Files
 
 | File | Purpose |
@@ -23,16 +25,19 @@ Design the SQLite tables and connect every team feature into one working app.
 | `AI_USAGE.md` | What AI was used for and how it was checked. |
 | `README.md` | This file. |
 
+<!-- This is what my part had to do. The text comes from my assignment. -->
 ## Expected behavior
 
 - Product tables and relations: profiles, exercises, workout templates, finished workouts, sets, XP awards and friendships.
 - A setup that works on an empty database and is safe to run again on every app start.
 - Integration of all six features into one flow: level test, personal plan, exercise choice, workout log, history and streak, XP and avatar, weekly leaderboard.
 
+<!-- This is the example that proves my part works. test_end_to_end.py tests it. -->
 ## Acceptance example
 
 On a fresh install, both demo profiles finish Workout A. Each workout appears once in history, gives XP once and counts toward that week's leaderboard.
 
+<!-- These are the steps for changing the code in a safe way: own branch, tests, pull request. -->
 ## How to work
 
 1. Create your branch from the latest `main`:
